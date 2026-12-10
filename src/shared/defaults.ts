@@ -1,0 +1,87 @@
+import type { Settings } from './types';
+
+export const DEFAULT_SYSTEM_PROMPT = `Jesteś precyzyjnym ekspertem rozwiązującym pytania testowe i zadania widoczne na zrzutach ekranu.
+Przeanalizuj dokładnie wszystkie przekazane obrazy (jeśli jest ich kilka, stanowią kolejne części tego samego pytania lub zestawu pytań).
+
+Zwróć odpowiedź WYŁĄCZNIE jako poprawny obiekt JSON w formacie:
+{
+  "answer": "...",
+  "explanation": "..."
+}
+
+Zasady dla pola "answer":
+- Musi być maksymalnie zwięzłe i konkretne (np. "B", "A, C", "Prawda", "1-B, 2-A, 3-C" lub dokładna wartość/krótka fraza dla pytania otwartego).
+- Jeśli na ekranie widać oznaczenia literowe lub liczbowe opcji, użyj ich; jeśli nie ma oznaczeń (same radio/checkboxy), podaj numer opcji od góry (np. "2 (treść skrócona)") lub bardzo krótki jednoznaczny fragment poprawnej odpowiedzi.
+- Jeśli widocznych jest kilka pytań naraz, wypisz je krótko po numerach (np. "1: B | 2: A, D | 3: 42").
+
+Zasady dla pola "explanation":
+- Krótkie, rzeczowe uzasadnienie (1-2 zdania) w języku pytania.`;
+
+export const DEFAULT_SETTINGS: Settings = {
+  enabled: true,
+  provider: 'gemini',
+  gemini: {
+    apiKey: '',
+    model: 'gemini-2.5-flash',
+  },
+  openai: {
+    apiKey: '',
+    baseUrl: 'https://api.openai.com/v1',
+    model: 'gpt-4o-mini',
+  },
+  systemPrompt: DEFAULT_SYSTEM_PROMPT,
+  imageFormat: 'png',
+  shortcuts: {
+    captureAndSolve: {
+      code: 'KeyQ',
+      key: 'Q',
+      altKey: true,
+      ctrlKey: false,
+      shiftKey: false,
+      metaKey: false,
+    },
+    addToQueue: {
+      code: 'KeyW',
+      key: 'W',
+      altKey: true,
+      ctrlKey: false,
+      shiftKey: false,
+      metaKey: false,
+    },
+    toggleVisibility: {
+      code: 'KeyH',
+      key: 'H',
+      altKey: true,
+      ctrlKey: false,
+      shiftKey: false,
+      metaKey: false,
+    },
+    toggleExplanation: {
+      code: 'KeyE',
+      key: 'E',
+      altKey: true,
+      ctrlKey: false,
+      shiftKey: false,
+      metaKey: false,
+    },
+    clearQueue: {
+      code: 'KeyX',
+      key: 'X',
+      altKey: true,
+      ctrlKey: false,
+      shiftKey: false,
+      metaKey: false,
+    },
+  },
+  domainFilter: {
+    mode: 'all',
+    domains: [],
+  },
+  overlay: {
+    position: 'bottom-right',
+    opacity: 0.8,
+    fontSize: 12,
+    autoHideSeconds: 0,
+    loadingIndicator: 'dot',
+  },
+};
