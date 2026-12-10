@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Page Notes Helper</title>
+    <link rel="stylesheet" href="/src/popup/styles.css" />
+  </head>
+  <body>
+    <div class="popup">
+      <header class="header">
+        <div>
+          <h1>Page Notes Helper</h1>
+          <span id="providerBadge" class="badge"></span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="enabledToggle" />
+          <span>Aktywna</span>
+        </label>
+      </header>
+
+      <div id="apiWarning" class="warning hidden">
+        Brak skonfigurowanego klucza API.
+        <button type="button" id="warningOptionsBtn" class="link-btn">Otwórz ustawienia</button>
+      </div>
+
+      <section class="panel">
+        <div class="row-between">
+          <span class="label">Bieżąca karta:</span>
+          <span id="domainStatus" class="value"></span>
+        </div>
+        <div class="row-between">
+          <span class="label">Kolejka zrzutów:</span>
+          <div class="inline-controls">
+            <strong id="queueCount">0</strong>
+            <button type="button" id="clearQueueBtn" class="btn-mini hidden">Wyczyść</button>
+          </div>
+        </div>
+
+        <div class="action-buttons">
+          <button type="button" id="solveNowBtn" class="btn-primary">Zrób zrzut i wyślij</button>
+          <button type="button" id="queueNowBtn" class="btn-secondary">+ Kolejka</button>
+        </div>
+      </section>
+
+      <section id="lastAnswerSection" class="panel hidden">
+        <div class="row-between">
+          <span class="label">Ostatnia odpowiedź</span>
+          <span id="lastAnswerMeta" class="meta"></span>
+        </div>
+        <div id="lastAnswerText" class="answer-box"></div>
+        <div id="lastExplanationText" class="explanation-box hidden"></div>
+      </section>
+
+      <section class="panel shortcuts-panel">
+        <div class="shortcut-row">
+          <span>Zrzut i analiza</span>
+          <kbd id="scSolve"></kbd>
+        </div>
+        <div class="shortcut-row">
+          <span>Dodaj do kolejki</span>
+          <kbd id="scQueue"></kbd>
+        </div>
+        <div class="shortcut-row">
+          <span>Ukryj / pokaż</span>
+          <kbd id="scHide"></kbd>
+        </div>
+        <div class="shortcut-row">
+          <span>Wyjaśnienie</span>
+          <kbd id="scExplain"></kbd>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <button type="button" id="openOptionsBtn" class="btn-full">Ustawienia wtyczki</button>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/popup/index.ts"></script>
+  </body>
+</html>

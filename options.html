@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ustawienia — Page Notes Helper</title>
+    <link rel="stylesheet" href="/src/options/styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="page-header">
+        <div>
+          <h1>Ustawienia wtyczki</h1>
+          <p class="subtitle">Konfiguracja modelu Vision AI, skrótów klawiszowych i dyskretnego overlayu</p>
+        </div>
+        <label class="toggle-pill">
+          <input type="checkbox" id="enabled" />
+          <span>Wtyczka aktywna</span>
+        </label>
+      </header>
+
+      <section class="card">
+        <h2>1. Dostawca i model AI</h2>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="provider">Dostawca API</label>
+            <select id="provider">
+              <option value="gemini">Google Gemini API (natywne)</option>
+              <option value="openai">OpenAI / OpenRouter / Kompatybilne API</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="imageFormat">Format zrzutu ekranu</label>
+            <select id="imageFormat">
+              <option value="png">PNG (najwyższa ostrość tekstu i kodu)</option>
+              <option value="jpeg">JPEG 90% (mniejszy rozmiar, szybsze wysyłanie)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="geminiSection" class="provider-box">
+          <div class="field">
+            <label for="geminiApiKey">Klucz API Google Gemini (AI Studio)</label>
+            <div class="input-with-btn">
+              <input type="password" id="geminiApiKey" placeholder="AIzaSy..." autocomplete="off" />
+              <button type="button" class="btn-secondary toggle-secret" data-target="geminiApiKey">
+                Pokaż
+              </button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="geminiModel">Model Gemini</label>
+            <input
+              type="text"
+              id="geminiModel"
+              list="geminiModelsList"
+              placeholder="gemini-2.5-flash"
+            />
+            <datalist id="geminiModelsList">
+              <option value="gemini-2.5-flash"></option>
+              <option value="gemini-2.5-pro"></option>
+              <option value="gemini-2.5-flash-lite"></option>
+              <option value="gemini-2.0-flash"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <div id="openaiSection" class="provider-box hidden">
+          <div class="field">
+            <label for="openaiBaseUrl">Adres bazowy API (Base URL)</label>
+            <input
+              type="url"
+              id="openaiBaseUrl"
+              placeholder="https://api.openai.com/v1"
+            />
+            <div class="preset-chips">
+              <button type="button" class="chip" data-baseurl="https://api.openai.com/v1">
+                OpenAI
+              </button>
+              <button type="button" class="chip" data-baseurl="https://openrouter.ai/api/v1">
+                OpenRouter
+              </button>
+              <button type="button" class="chip" data-baseurl="http://localhost:11434/v1">
+                Ollama (localhost)
+              </button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="openaiApiKey">Klucz API</label>
+            <div class="input-with-btn">
+              <input type="password" id="openaiApiKey" placeholder="sk-..." autocomplete="off" />
+              <button type="button" class="btn-secondary toggle-secret" data-target="openaiApiKey">
+                Pokaż
+              </button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="openaiModel">Nazwa modelu (z obsługą obrazu / vision)</label>
+            <input
+              type="text"
+              id="openaiModel"
+              list="openaiModelsList"
+              placeholder="gpt-4o-mini"
+            />
+            <datalist id="openaiModelsList">
+              <option value="gpt-4o-mini"></option>
+              <option value="gpt-4o"></option>
+              <option value="google/gemini-2.5-flash"></option>
+              <option value="anthropic/claude-3.5-sonnet"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <div class="actions-inline">
+          <button type="button" id="testConnectionBtn" class="btn-secondary">
+            Testuj połączenie z AI
+          </button>
+          <span id="testConnectionStatus" class="status-inline"></span>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header-row">
+          <h2>2. Skróty klawiszowe</h2>
+          <button type="button" id="resetShortcutsBtn" class="btn-ghost">
+            Przywróć domyślne
+          </button>
+        </div>
+        <p class="hint">
+          Kliknij pole skrótu i naciśnij wybraną kombinację (np. <code>Alt + Q</code> lub <code>F8</code>). Klawisz <code>Esc</code> anuluje nagrywanie.
+        </p>
+
+        <div class="shortcuts-grid">
+          <div class="shortcut-item">
+            <div>
+              <strong>Zrób zrzut i rozwiąż</strong>
+              <span class="item-desc">Wysyła aktualny ekran (razem z ewentualną kolejką) do AI</span>
+            </div>
+            <button type="button" class="shortcut-btn" data-shortcut="captureAndSolve"></button>
+          </div>
+
+          <div class="shortcut-item">
+            <div>
+              <strong>Dodaj zrzut do kolejki</strong>
+              <span class="item-desc">Dla długich pytań wymagających przewinięcia strony</span>
+            </div>
+            <button type="button" class="shortcut-btn" data-shortcut="addToQueue"></button>
+          </div>
+
+          <div class="shortcut-item">
+            <div>
+              <strong>Ukryj / pokaż odpowiedź</strong>
+              <span class="item-desc">Natychmiastowo usuwa lub przywraca overlay z DOM</span>
+            </div>
+            <button type="button" class="shortcut-btn" data-shortcut="toggleVisibility"></button>
+          </div>
+
+          <div class="shortcut-item">
+            <div>
+              <strong>Rozwiń / zwiń wyjaśnienie</strong>
+              <span class="item-desc">Przełącza podgląd krótkiego uzasadnienia odpowiedzi</span>
+            </div>
+            <button type="button" class="shortcut-btn" data-shortcut="toggleExplanation"></button>
+          </div>
+
+          <div class="shortcut-item">
+            <div>
+              <strong>Wyczyść kolejkę zrzutów</strong>
+              <span class="item-desc">Anuluje zebrane wcześniej zrzuty na aktywnej karcie</span>
+            </div>
+            <button type="button" class="shortcut-btn" data-shortcut="clearQueue"></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>3. Dyskretny overlay</h2>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="overlayPosition">Pozycja na ekranie</label>
+            <select id="overlayPosition">
+              <option value="bottom-right">Prawy dolny róg</option>
+              <option value="bottom-left">Lewy dolny róg</option>
+              <option value="top-right">Prawy górny róg</option>
+              <option value="top-left">Lewy górny róg</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="loadingIndicator">Wskaźnik podczas analizy</label>
+            <select id="loadingIndicator">
+              <option value="dot">Subtelna pulsująca kropka (7px)</option>
+              <option value="text">Minimalny tekst (···)</option>
+              <option value="none">Brak (całkowicie niewidoczny do czasu odpowiedzi)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row three-cols">
+          <div class="field">
+            <label for="overlayOpacity">
+              Widoczność (krycie): <strong id="opacityValue">80%</strong>
+            </label>
+            <input type="range" id="overlayOpacity" min="0.15" max="1" step="0.05" />
+          </div>
+
+          <div class="field">
+            <label for="overlayFontSize">
+              Rozmiar tekstu: <strong id="fontSizeValue">12 px</strong>
+            </label>
+            <input type="range" id="overlayFontSize" min="10" max="18" step="1" />
+          </div>
+
+          <div class="field">
+            <label for="autoHideSeconds">Auto-ukrywanie (sekundy, 0 = wył.)</label>
+            <input type="number" id="autoHideSeconds" min="0" max="300" step="1" />
+          </div>
+        </div>
+
+        <div class="preview-stage">
+          <span class="preview-caption">Podgląd wyglądu odpowiedzi:</span>
+          <div id="overlayPreviewPill" class="preview-pill">
+            <div class="preview-ans">
+              <span>B, D</span>
+              <span class="preview-dot"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>4. Zakres stron (filtr domen)</h2>
+
+        <div class="field">
+          <label for="domainMode">Gdzie wtyczka ma reagować na skróty</label>
+          <select id="domainMode">
+            <option value="all">Na wszystkich stronach</option>
+            <option value="allowlist">Tylko na wybranych domenach (Allowlist)</option>
+            <option value="blocklist">Na wszystkich oprócz wybranych (Blocklist)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="domainList">Lista domen (jedna w wierszu, obsługuje też subdomeny)</label>
+          <textarea
+            id="domainList"
+            rows="3"
+            placeholder="enauczanie.pg.edu.pl&#10;testportal.pl"
+          ></textarea>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header-row">
+          <h2>5. Prompt systemowy</h2>
+          <button type="button" id="resetPromptBtn" class="btn-ghost">
+            Przywróć domyślny prompt
+          </button>
+        </div>
+        <div class="field">
+          <textarea id="systemPrompt" rows="8"></textarea>
+        </div>
+      </section>
+
+      <footer class="sticky-footer">
+        <span id="saveStatus" class="save-status"></span>
+        <button type="button" id="saveBtn" class="btn-primary">Zapisz ustawienia</button>
+      </footer>
+    </main>
+
+    <script type="module" src="/src/options/index.ts"></script>
+  </body>
+</html>

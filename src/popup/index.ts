@@ -1,0 +1,165 @@
+import { isDomainAllowed } from '../shared/domains';
+import { formatShortcut } from '../shared/shortcuts';
+import { getSettings, saveSettings } from '../shared/storage';
+import type { RuntimeMessage, Settings, TabStatusResponse } from '../shared/types';
+
+function $<T extends HTMLElement>(id: string): T {
+  const el = document.getElementById(id);
+  if (!el) {
+    throw new Error(`Missing element #${id}`);
+  }
+  return el as T;
+}
+
+function hasConfiguredApiKey(settings: Settings): boolean {
+  if (settings.provider === 'gemini') {
+    return Boolean(settings.gemini.apiKey.trim());
+  }
+  const baseUrl = settings.openai.baseUrl.trim();
+  const isLocal = baseUrl.includes('localhost') || baseUrl.includes('127.0.0.1');
+  return isLocal || Boolean(settings.openai.apiKey.trim());
+}
+
+function extractTabHostname(url?: string): { hostname: string; restricted: boolean } {
+  if (!url) {
+    return { hostname: '', restricted: true };
+  }
+  try {
+    const parsed = new URL(url);
+    const restricted =
+      parsed.protocol === 'chrome:' ||
+      parsed.protocol === 'edge:' ||
+      parsed.protocol === 'about:' ||
+      parsed.protocol === 'chrome-extension:';
+    return { hostname: parsed.hostname, restricted };
+  } catch {
+    return { hostname: '', restricted: true };
+  }
+}
+
+async function init(): Promise<void> {
+  let settings = await getSettings();
+  const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+
+  const enabledToggle = $<HTMLInputElement>('enabledToggle');
+  enabledToggle.checked = settings.enabled;
+
+  const modelName =
+    settings.provider === 'gemini' ? settings.gemini.model : settings.openai.model;
+  $<HTMLElement>('providerBadge').textContent = `${
+    settings.provider === 'gemini' ? 'Gemini' : 'OpenAI API'
+  } · ${modelName}`;
+
+  const keyOk = hasConfiguredApiKey(settings);
+  $<HTMLElement>('apiWarning').classList.toggle('hidden', keyOk);
+
+  $<HTMLElement>('scSolve').textContent = formatShortcut(settings.shortcuts.captureAndSolve);
+  $<HTMLElement>('scQueue').textContent = formatShortcut(settings.shortcuts.addToQueue);
+  $<HTMLElement>('scHide').textContent = formatShortcut(settings.shortcuts.toggleVisibility);
+  $<HTMLElement>('scExplain').textContent = formatShortcut(settings.shortcuts.toggleExplanation);
+
+  const { hostname, restricted } = extractTabHostname(activeTab?.url);
+  const domainAllowed = !restricted && isDomainAllowed(hostname, settings.domainFilter);
+  const domainStatusEl = $<HTMLElement>('domainStatus');
+
+  if (restricted) {
+    domainStatusEl.textContent = 'Strona systemowa';
+    domainStatusEl.className = 'value off';
+  } else if (!domainAllowed) {
+    domainStatusEl.textContent = 'Wykluczona w filtrze';
+    domainStatusEl.className = 'value off';
+  } else {
+    domainStatusEl.textContent = hostname || 'Aktywna';
+    domainStatusEl.className = 'value ok';
+  }
+
+  const solveBtn = $<HTMLButtonElement>('solveNowBtn');
+  const queueBtn = $<HTMLButtonElement>('queueNowBtn');
+  const canCapture =
+    !restricted &&
+    domainAllowed &&
+    settings.enabled &&
+    typeof activeTab?.id === 'number' &&
+    typeof activeTab?.windowId === 'number';
+  solveBtn.disabled = !canCapture;
+  queueBtn.disabled = !canCapture;
+
+  if (typeof activeTab?.id === 'number') {
+    const statusMsg: RuntimeMessage = { type: 'GET_TAB_STATUS', tabId: activeTab.id };
+    const status = (await chrome.runtime.sendMessage(statusMsg)) as TabStatusResponse | undefined;
+
+    if (status) {
+      $<HTMLElement>('queueCount').textContent = String(status.queueCount);
+      $<HTMLButtonElement>('clearQueueBtn').classList.toggle('hidden', status.queueCount === 0);
+
+      if (status.lastAnswer) {
+        $<HTMLElement>('lastAnswerSection').classList.remove('hidden');
+        $<HTMLElement>('lastAnswerText').textContent = status.lastAnswer.answer;
+        const timeStr = new Date(status.lastAnswer.timestamp).toLocaleTimeString('pl-PL', {
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+        $<HTMLElement>('lastAnswerMeta').textContent = `${timeStr} · ${status.lastAnswer.imageCount} img`;
+
+        if (status.lastAnswer.explanation) {
+          const expEl = $<HTMLElement>('lastExplanationText');
+          expEl.textContent = status.lastAnswer.explanation;
+          expEl.classList.remove('hidden');
+        }
+      }
+    }
+  }
+
+  enabledToggle.addEventListener('change', async () => {
+    settings = { ...settings, enabled: enabledToggle.checked };
+    await saveSettings(settings);
+    const updatedCanCapture =
+      !restricted &&
+      domainAllowed &&
+      settings.enabled &&
+      typeof activeTab?.id === 'number' &&
+      typeof activeTab?.windowId === 'number';
+    solveBtn.disabled = !updatedCanCapture;
+    queueBtn.disabled = !updatedCanCapture;
+  });
+
+  $<HTMLButtonElement>('clearQueueBtn').addEventListener('click', async () => {
+    if (typeof activeTab?.id !== 'number') return;
+    const clearMsg: RuntimeMessage = { type: 'CLEAR_TAB_QUEUE', tabId: activeTab.id };
+    await chrome.runtime.sendMessage(clearMsg);
+    $<HTMLElement>('queueCount').textContent = '0';
+    $<HTMLButtonElement>('clearQueueBtn').classList.add('hidden');
+  });
+
+  solveBtn.addEventListener('click', () => {
+    if (typeof activeTab?.id !== 'number' || typeof activeTab?.windowId !== 'number') return;
+    const msg: RuntimeMessage = {
+      type: 'TRIGGER_TAB_ACTION',
+      tabId: activeTab.id,
+      windowId: activeTab.windowId,
+      action: 'CAPTURE_AND_SOLVE',
+    };
+    void chrome.runtime.sendMessage(msg);
+    window.close();
+  });
+
+  queueBtn.addEventListener('click', () => {
+    if (typeof activeTab?.id !== 'number' || typeof activeTab?.windowId !== 'number') return;
+    const msg: RuntimeMessage = {
+      type: 'TRIGGER_TAB_ACTION',
+      tabId: activeTab.id,
+      windowId: activeTab.windowId,
+      action: 'CAPTURE_TO_QUEUE',
+    };
+    void chrome.runtime.sendMessage(msg);
+    window.close();
+  });
+
+  const openOptions = () => {
+    void chrome.runtime.openOptionsPage();
+  };
+  $<HTMLButtonElement>('openOptionsBtn').addEventListener('click', openOptions);
+  $<HTMLButtonElement>('warningOptionsBtn').addEventListener('click', openOptions);
+}
+
+void init();
