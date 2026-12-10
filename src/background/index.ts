@@ -14,7 +14,7 @@ import type {
   ShortcutAction,
   TabStatusResponse,
 } from '../shared/types';
-import { analyzeScreenshots, testProviderConnection } from './providers';
+import { analyzeScreenshots, listGeminiModels, testProviderConnection } from './providers';
 
 const MAX_QUEUED_IMAGES = 8;
 const activeTabSolves = new Set<number>();
@@ -237,6 +237,19 @@ chrome.runtime.onMessage.addListener((rawMessage: unknown, sender, sendResponse)
         sendResponse({ ok: true, message: info });
       } catch (err) {
         const error = err instanceof Error ? err.message : 'Błąd testu połączenia.';
+        sendResponse({ ok: false, error });
+      }
+    })();
+    return true;
+  }
+
+  if (message.type === 'LIST_GEMINI_MODELS') {
+    void (async () => {
+      try {
+        const models = await listGeminiModels(message.apiKey);
+        sendResponse({ ok: true, models });
+      } catch (err) {
+        const error = err instanceof Error ? err.message : 'Błąd pobierania listy modeli.';
         sendResponse({ ok: false, error });
       }
     })();

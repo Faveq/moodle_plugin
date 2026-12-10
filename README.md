@@ -8,7 +8,7 @@ Lekkie rozszerzenie do przeglądarek opartych na Chromium (Chrome, Brave, Edge, 
 
 - **Bezpośrednia komunikacja z AI (BYOK):** Klucz API jest zapisywany wyłącznie lokalnie w `chrome.storage.local` (brak zewnętrznych serwerów pośredniczących).
 - **Wsparcie wielu dostawców Vision AI:**
-  - **Google Gemini API** (np. `gemini-2.5-flash`, `gemini-2.5-pro`)
+  - **Google Gemini API** (domyślnie `gemini-3.5-flash-lite` + przycisk pobierania aktualnej listy dostępnych modeli bezpośrednio z API)
   - **OpenAI-compatible API** — OpenAI (`gpt-4o-mini`, `gpt-4o`), **OpenRouter** (Claude, Gemini, Qwen-VL itd.) oraz lokalne serwery np. **Ollama** (`http://localhost:11434/v1`).
 - **Kolejka wielu zrzutów ekranu:** Jeśli pytanie i odpowiedzi nie mieszczą się na jednym ekranie, możesz dodać kolejne widoki do kolejki przed wysłaniem całości do modelu.
 - **Dyskretny mikro-overlay (`Shadow DOM`):**

@@ -1,5 +1,8 @@
 import type { Settings } from './types';
 
+export const SETTINGS_SCHEMA_VERSION = 2;
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+
 export const DEFAULT_SYSTEM_PROMPT = `Jesteś precyzyjnym ekspertem rozwiązującym pytania testowe i zadania widoczne na zrzutach ekranu.
 Przeanalizuj dokładnie wszystkie przekazane obrazy (jeśli jest ich kilka, stanowią kolejne części tego samego pytania lub zestawu pytań).
 
@@ -18,11 +21,12 @@ Zasady dla pola "explanation":
 - Krótkie, rzeczowe uzasadnienie (1-2 zdania) w języku pytania.`;
 
 export const DEFAULT_SETTINGS: Settings = {
+  schemaVersion: SETTINGS_SCHEMA_VERSION,
   enabled: true,
   provider: 'gemini',
   gemini: {
     apiKey: '',
-    model: 'gemini-2.5-flash',
+    model: DEFAULT_GEMINI_MODEL,
   },
   openai: {
     apiKey: '',

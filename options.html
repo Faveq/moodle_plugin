@@ -51,18 +51,27 @@
           </div>
           <div class="field">
             <label for="geminiModel">Model Gemini</label>
-            <input
-              type="text"
-              id="geminiModel"
-              list="geminiModelsList"
-              placeholder="gemini-2.5-flash"
-            />
+            <div class="input-with-btn">
+              <input
+                type="text"
+                id="geminiModel"
+                list="geminiModelsList"
+                placeholder="gemini-3.5-flash-lite"
+              />
+              <button type="button" id="fetchGeminiModelsBtn" class="btn-secondary">
+                Pobierz modele z API
+              </button>
+            </div>
             <datalist id="geminiModelsList">
-              <option value="gemini-2.5-flash"></option>
-              <option value="gemini-2.5-pro"></option>
-              <option value="gemini-2.5-flash-lite"></option>
-              <option value="gemini-2.0-flash"></option>
+              <option value="gemini-3.5-flash-lite"></option>
+              <option value="gemini-3.6-flash"></option>
+              <option value="gemini-3.8-flash"></option>
             </datalist>
+            <div id="geminiModelChips" class="preset-chips">
+              <button type="button" class="chip" data-geminimodel="gemini-3.5-flash-lite">
+                gemini-3.5-flash-lite
+              </button>
+            </div>
           </div>
         </div>
 
@@ -106,7 +115,7 @@
             <datalist id="openaiModelsList">
               <option value="gpt-4o-mini"></option>
               <option value="gpt-4o"></option>
-              <option value="google/gemini-2.5-flash"></option>
+              <option value="google/gemini-3.5-flash-lite"></option>
               <option value="anthropic/claude-3.5-sonnet"></option>
             </datalist>
           </div>

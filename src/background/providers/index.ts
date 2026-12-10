@@ -1,5 +1,6 @@
+import { normalizeGeminiModel } from '../../shared/storage';
 import type { CapturedImage, ParsedAIResponse, Settings } from '../../shared/types';
-import { analyzeWithGemini, testGeminiConnection } from './gemini';
+import { analyzeWithGemini, listGeminiModels, testGeminiConnection } from './gemini';
 import { analyzeWithOpenAICompatible, testOpenAIConnection } from './openai';
 
 export async function analyzeScreenshots(
@@ -7,7 +8,7 @@ export async function analyzeScreenshots(
   settings: Settings,
 ): Promise<{ result: ParsedAIResponse; modelUsed: string }> {
   if (settings.provider === 'gemini') {
-    const modelUsed = settings.gemini.model.trim() || 'gemini-2.5-flash';
+    const modelUsed = normalizeGeminiModel(settings.gemini.model);
     const result = await analyzeWithGemini(images, settings.gemini, settings.systemPrompt);
     return { result, modelUsed };
   }
@@ -23,3 +24,5 @@ export async function testProviderConnection(settings: Settings): Promise<string
   }
   return testOpenAIConnection(settings.openai);
 }
+
+export { listGeminiModels };

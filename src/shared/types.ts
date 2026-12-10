@@ -50,6 +50,7 @@ export interface OverlayConfig {
 }
 
 export interface Settings {
+  schemaVersion?: number;
   enabled: boolean;
   provider: AIProviderType;
   gemini: GeminiConfig;
@@ -114,7 +115,8 @@ export type RuntimeMessage =
       windowId: number;
       action: 'CAPTURE_AND_SOLVE' | 'CAPTURE_TO_QUEUE';
     }
-  | { type: 'TEST_PROVIDER'; settings: Settings };
+  | { type: 'TEST_PROVIDER'; settings: Settings }
+  | { type: 'LIST_GEMINI_MODELS'; apiKey: string };
 
 export interface TabStatusResponse {
   queueCount: number;

@@ -1,7 +1,12 @@
-import { DEFAULT_SETTINGS, DEFAULT_SYSTEM_PROMPT } from '../shared/defaults';
+import {
+  DEFAULT_GEMINI_MODEL,
+  DEFAULT_SETTINGS,
+  DEFAULT_SYSTEM_PROMPT,
+  SETTINGS_SCHEMA_VERSION,
+} from '../shared/defaults';
 import { parseDomainList } from '../shared/domains';
 import { bindingFromKeyboardEvent, formatShortcut } from '../shared/shortcuts';
-import { getSettings, saveSettings } from '../shared/storage';
+import { getSettings, normalizeGeminiModel, saveSettings } from '../shared/storage';
 import type {
   AIProviderType,
   DomainFilterMode,
@@ -58,12 +63,15 @@ function renderShortcutButtons(): void {
 
 function collectFormSettings(): Settings {
   return {
+    schemaVersion: SETTINGS_SCHEMA_VERSION,
     enabled: $<HTMLInputElement>('enabled').checked,
     provider: $<HTMLSelectElement>('provider').value as AIProviderType,
     imageFormat: $<HTMLSelectElement>('imageFormat').value as ImageCaptureFormat,
     gemini: {
       apiKey: $<HTMLInputElement>('geminiApiKey').value.trim(),
-      model: $<HTMLInputElement>('geminiModel').value.trim() || 'gemini-2.5-flash',
+      model: normalizeGeminiModel(
+        $<HTMLInputElement>('geminiModel').value || DEFAULT_GEMINI_MODEL,
+      ),
     },
     openai: {
       baseUrl: $<HTMLInputElement>('openaiBaseUrl').value.trim() || 'https://api.openai.com/v1',
@@ -117,6 +125,60 @@ function populateForm(settings: Settings): void {
   updateOverlayPreview();
 }
 
+function renderGeminiModelSuggestions(models: string[]): void {
+  const datalist = $<HTMLDataListElement>('geminiModelsList');
+  datalist.replaceChildren();
+  for (const model of models) {
+    const opt = document.createElement('option');
+    opt.value = model;
+    datalist.appendChild(opt);
+  }
+
+  const chipsContainer = $<HTMLDivElement>('geminiModelChips');
+  chipsContainer.replaceChildren();
+  for (const model of models.slice(0, 10)) {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'chip';
+    chip.textContent = model;
+    chip.addEventListener('click', () => {
+      $<HTMLInputElement>('geminiModel').value = model;
+    });
+    chipsContainer.appendChild(chip);
+  }
+}
+
+async function handleFetchGeminiModels(): Promise<void> {
+  const btn = $<HTMLButtonElement>('fetchGeminiModelsBtn');
+  const status = $<HTMLElement>('testConnectionStatus');
+  const apiKey = $<HTMLInputElement>('geminiApiKey').value.trim();
+
+  btn.disabled = true;
+  status.className = 'status-inline';
+  status.textContent = 'Pobieranie dostępnych modeli Gemini...';
+
+  try {
+    const msg: RuntimeMessage = { type: 'LIST_GEMINI_MODELS', apiKey };
+    const response = (await chrome.runtime.sendMessage(msg)) as
+      | { ok: true; models: string[] }
+      | { ok: false; error: string };
+
+    if (response?.ok) {
+      renderGeminiModelSuggestions(response.models);
+      status.className = 'status-inline status-ok';
+      status.textContent = `Pobrano ${response.models.length} dostępnych modeli Gemini.`;
+    } else {
+      status.className = 'status-inline status-err';
+      status.textContent = response?.error || 'Nie udało się pobrać listy modeli.';
+    }
+  } catch (err) {
+    status.className = 'status-inline status-err';
+    status.textContent = err instanceof Error ? err.message : 'Błąd komunikacji z wtyczką.';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 function showSaveStatus(text: string): void {
   const statusEl = $<HTMLElement>('saveStatus');
   statusEl.textContent = text;
@@ -130,6 +192,7 @@ function showSaveStatus(text: string): void {
 async function handleSave(): Promise<void> {
   const settings = collectFormSettings();
   await saveSettings(settings);
+  $<HTMLInputElement>('geminiModel').value = settings.gemini.model;
   $<HTMLTextAreaElement>('domainList').value = settings.domainFilter.domains.join('\n');
   showSaveStatus('Zapisano ustawienia');
 }
@@ -143,6 +206,7 @@ async function handleTestConnection(): Promise<void> {
 
   try {
     const settings = collectFormSettings();
+    $<HTMLInputElement>('geminiModel').value = settings.gemini.model;
     const message: RuntimeMessage = { type: 'TEST_PROVIDER', settings };
     const response = (await chrome.runtime.sendMessage(message)) as
       | { ok: true; message: string }
@@ -188,6 +252,15 @@ function setupEvents(): void {
     });
   });
 
+  document.querySelectorAll<HTMLButtonElement>('.chip[data-geminimodel]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const model = chip.dataset.geminimodel;
+      if (model) {
+        $<HTMLInputElement>('geminiModel').value = model;
+      }
+    });
+  });
+
   document.querySelectorAll<HTMLButtonElement>('.shortcut-btn[data-shortcut]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const key = btn.dataset.shortcut as ShortcutKey;
@@ -227,6 +300,10 @@ function setupEvents(): void {
     },
     { capture: true },
   );
+
+  $<HTMLButtonElement>('fetchGeminiModelsBtn').addEventListener('click', () => {
+    void handleFetchGeminiModels();
+  });
 
   $<HTMLButtonElement>('resetShortcutsBtn').addEventListener('click', () => {
     workingShortcuts = structuredClone(DEFAULT_SETTINGS.shortcuts);

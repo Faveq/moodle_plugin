@@ -1,3 +1,4 @@
+import { normalizeGeminiModel } from '../../shared/storage';
 import type { CapturedImage, GeminiConfig, ParsedAIResponse } from '../../shared/types';
 import { parseAIResponseText } from '../parser';
 
@@ -10,14 +11,24 @@ interface GeminiErrorPayload {
   };
 }
 
-interface GeminiSuccessPayload {
+interface GeminiContentPart {
+  text?: string;
+  thought?: boolean;
+}
+
+export interface GeminiSuccessPayload {
   candidates?: Array<{
     content?: {
-      parts?: Array<{
-        text?: string;
-      }>;
+      parts?: GeminiContentPart[];
     };
     finishReason?: string;
+  }>;
+}
+
+interface GeminiModelListResponse {
+  models?: Array<{
+    name?: string;
+    supportedGenerationMethods?: string[];
   }>;
 }
 
@@ -46,10 +57,20 @@ export function buildGeminiRequestBody(images: CapturedImage[], systemPrompt: st
       },
     ],
     generationConfig: {
-      temperature: 0.1,
       responseMimeType: 'application/json',
     },
   };
+}
+
+export function extractGeminiCandidateText(payload: GeminiSuccessPayload): string {
+  const parts = payload.candidates?.[0]?.content?.parts ?? [];
+  const visibleParts = parts.filter((part) => !part.thought && typeof part.text === 'string');
+  const source = visibleParts.length > 0 ? visibleParts : parts;
+
+  return source
+    .map((part) => part.text ?? '')
+    .join('\n')
+    .trim();
 }
 
 async function extractGeminiError(response: Response): Promise<string> {
@@ -70,7 +91,7 @@ export async function analyzeWithGemini(
   systemPrompt: string,
 ): Promise<ParsedAIResponse> {
   const apiKey = config.apiKey.trim();
-  const model = config.model.trim() || 'gemini-2.5-flash';
+  const model = normalizeGeminiModel(config.model);
 
   if (!apiKey) {
     throw new Error('Brak klucza API Gemini. Uzupełnij go w ustawieniach wtyczki.');
@@ -91,11 +112,7 @@ export async function analyzeWithGemini(
   }
 
   const payload = (await response.json()) as GeminiSuccessPayload;
-  const text =
-    payload.candidates?.[0]?.content?.parts
-      ?.map((part) => part.text ?? '')
-      .join('\n')
-      .trim() ?? '';
+  const text = extractGeminiCandidateText(payload);
 
   if (!text) {
     const reason = payload.candidates?.[0]?.finishReason;
@@ -109,7 +126,7 @@ export async function analyzeWithGemini(
 
 export async function testGeminiConnection(config: GeminiConfig): Promise<string> {
   const apiKey = config.apiKey.trim();
-  const model = config.model.trim() || 'gemini-2.5-flash';
+  const model = normalizeGeminiModel(config.model);
 
   if (!apiKey) {
     throw new Error('Podaj klucz API Gemini przed testem.');
@@ -130,8 +147,6 @@ export async function testGeminiConnection(config: GeminiConfig): Promise<string
         },
       ],
       generationConfig: {
-        temperature: 0,
-        maxOutputTokens: 64,
         responseMimeType: 'application/json',
       },
     }),
@@ -142,4 +157,30 @@ export async function testGeminiConnection(config: GeminiConfig): Promise<string
   }
 
   return `Połączono z Gemini (${model}).`;
+}
+
+export async function listGeminiModels(rawApiKey: string): Promise<string[]> {
+  const apiKey = rawApiKey.trim();
+  if (!apiKey) {
+    throw new Error('Podaj klucz API Gemini, aby pobrać listę modeli.');
+  }
+
+  const response = await fetch(`${GEMINI_API_BASE}?pageSize=100`, {
+    method: 'GET',
+    headers: {
+      'x-goog-api-key': apiKey,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(await extractGeminiError(response));
+  }
+
+  const data = (await response.json()) as GeminiModelListResponse;
+  const models = (data.models ?? [])
+    .filter((m) => m.supportedGenerationMethods?.includes('generateContent'))
+    .map((m) => (m.name ?? '').replace(/^models\//i, '').trim())
+    .filter((id) => id.startsWith('gemini-'));
+
+  return Array.from(new Set(models));
 }
