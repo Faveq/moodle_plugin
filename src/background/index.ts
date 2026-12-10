@@ -1,0 +1,252 @@
+import {
+  clearTabQueue,
+  getLastAnswer,
+  getSettings,
+  getTabQueue,
+  saveLastAnswer,
+  setTabQueue,
+} from '../shared/storage';
+import type {
+  CapturedImage,
+  ImageCaptureFormat,
+  OverlayPayload,
+  RuntimeMessage,
+  ShortcutAction,
+  TabStatusResponse,
+} from '../shared/types';
+import { analyzeScreenshots, testProviderConnection } from './providers';
+
+const MAX_QUEUED_IMAGES = 8;
+const activeTabSolves = new Set<number>();
+
+function parseDataUrl(dataUrl: string): { mimeType: 'image/png' | 'image/jpeg'; base64: string } {
+  const match = dataUrl.match(/^data:(image\/(?:png|jpeg));base64,(.+)$/);
+  if (!match) {
+    throw new Error('Nie udało się odczytać obrazu ze zrzutu ekranu.');
+  }
+  return {
+    mimeType: match[1] as 'image/png' | 'image/jpeg',
+    base64: match[2],
+  };
+}
+
+async function sendToTopFrame(tabId: number, message: RuntimeMessage): Promise<void> {
+  try {
+    await chrome.tabs.sendMessage(tabId, message, { frameId: 0 });
+  } catch {
+    // Ignore when tab closed or restricted URL (e.g. chrome://)
+  }
+}
+
+async function sendOverlayUpdate(tabId: number, payload: OverlayPayload): Promise<void> {
+  await sendToTopFrame(tabId, { type: 'OVERLAY_UPDATE', payload });
+}
+
+async function prepareTabForCapture(tabId: number): Promise<void> {
+  const timeout = new Promise<void>((resolve) => setTimeout(resolve, 250));
+  const askFrame = chrome.tabs
+    .sendMessage(tabId, { type: 'PREPARE_CAPTURE' } satisfies RuntimeMessage, { frameId: 0 })
+    .then(() => undefined)
+    .catch(() => undefined);
+
+  await Promise.race([askFrame, timeout]);
+}
+
+async function captureCleanViewport(
+  tabId: number,
+  windowId: number,
+  format: ImageCaptureFormat,
+): Promise<CapturedImage> {
+  await prepareTabForCapture(tabId);
+
+  const options: chrome.tabs.CaptureVisibleTabOptions =
+    format === 'jpeg' ? { format: 'jpeg', quality: 90 } : { format: 'png' };
+
+  const dataUrl = await chrome.tabs.captureVisibleTab(windowId, options);
+  const { mimeType, base64 } = parseDataUrl(dataUrl);
+
+  return {
+    dataUrl,
+    mimeType,
+    base64,
+    capturedAt: Date.now(),
+  };
+}
+
+async function handleCaptureToQueue(tabId: number, windowId: number): Promise<void> {
+  const settings = await getSettings();
+  if (!settings.enabled) {
+    return;
+  }
+
+  try {
+    const shot = await captureCleanViewport(tabId, windowId, settings.imageFormat);
+    const currentQueue = await getTabQueue(tabId);
+    const updatedQueue = [...currentQueue, shot];
+    while (updatedQueue.length > MAX_QUEUED_IMAGES) {
+      updatedQueue.shift();
+    }
+    await setTabQueue(tabId, updatedQueue);
+    await sendOverlayUpdate(tabId, {
+      status: 'queued',
+      queueCount: updatedQueue.length,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Błąd podczas wykonywania zrzutu.';
+    await sendOverlayUpdate(tabId, { status: 'error', message });
+  }
+}
+
+async function handleCaptureAndSolve(tabId: number, windowId: number): Promise<void> {
+  if (activeTabSolves.has(tabId)) {
+    return;
+  }
+
+  const settings = await getSettings();
+  if (!settings.enabled) {
+    return;
+  }
+
+  activeTabSolves.add(tabId);
+  try {
+    const currentShot = await captureCleanViewport(tabId, windowId, settings.imageFormat);
+    const queuedShots = await getTabQueue(tabId);
+    const allImages = [...queuedShots, currentShot];
+    await clearTabQueue(tabId);
+
+    await sendOverlayUpdate(tabId, {
+      status: 'loading',
+      imageCount: allImages.length,
+    });
+
+    const { result, modelUsed } = await analyzeScreenshots(allImages, settings);
+    const timestamp = Date.now();
+
+    await saveLastAnswer({
+      answer: result.answer,
+      explanation: result.explanation,
+      timestamp,
+      imageCount: allImages.length,
+      provider: settings.provider,
+      model: modelUsed,
+    });
+
+    await sendOverlayUpdate(tabId, {
+      status: 'answer',
+      answer: result.answer,
+      explanation: result.explanation,
+      imageCount: allImages.length,
+      timestamp,
+    });
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : 'Wystąpił nieoczekiwany błąd komunikacji z AI.';
+    await sendOverlayUpdate(tabId, { status: 'error', message });
+  } finally {
+    activeTabSolves.delete(tabId);
+  }
+}
+
+async function handleShortcutAction(
+  action: ShortcutAction,
+  tabId: number,
+  windowId: number,
+): Promise<void> {
+  switch (action) {
+    case 'CAPTURE_AND_SOLVE':
+      await handleCaptureAndSolve(tabId, windowId);
+      break;
+    case 'CAPTURE_TO_QUEUE':
+      await handleCaptureToQueue(tabId, windowId);
+      break;
+    case 'CLEAR_QUEUE':
+      await clearTabQueue(tabId);
+      await sendOverlayUpdate(tabId, { status: 'cleared' });
+      break;
+    case 'TOGGLE_VISIBILITY':
+    case 'TOGGLE_EXPLANATION':
+      await sendToTopFrame(tabId, {
+        type: 'OVERLAY_COMMAND',
+        command: action,
+      });
+      break;
+  }
+}
+
+chrome.runtime.onMessage.addListener((rawMessage: unknown, sender, sendResponse) => {
+  const message = rawMessage as RuntimeMessage | undefined;
+  if (!message || typeof message.type !== 'string') {
+    return false;
+  }
+
+  if (message.type === 'SHORTCUT_ACTION') {
+    const tabId = sender.tab?.id;
+    const windowId = sender.tab?.windowId;
+    if (typeof tabId === 'number' && typeof windowId === 'number') {
+      void handleShortcutAction(message.action, tabId, windowId).finally(() => {
+        sendResponse({ ok: true });
+      });
+      return true;
+    }
+    sendResponse({ ok: false });
+    return false;
+  }
+
+  if (message.type === 'GET_TAB_STATUS') {
+    void (async () => {
+      const [queue, lastAnswer] = await Promise.all([
+        getTabQueue(message.tabId),
+        getLastAnswer(),
+      ]);
+      const status: TabStatusResponse = {
+        queueCount: queue.length,
+        lastAnswer,
+      };
+      sendResponse(status);
+    })();
+    return true;
+  }
+
+  if (message.type === 'CLEAR_TAB_QUEUE') {
+    void (async () => {
+      await clearTabQueue(message.tabId);
+      await sendOverlayUpdate(message.tabId, { status: 'cleared' });
+      sendResponse({ ok: true });
+    })();
+    return true;
+  }
+
+  if (message.type === 'TRIGGER_TAB_ACTION') {
+    void (async () => {
+      // Short pause so popup window closing does not interfere with viewport
+      await new Promise((resolve) => setTimeout(resolve, 140));
+      if (message.action === 'CAPTURE_AND_SOLVE') {
+        await handleCaptureAndSolve(message.tabId, message.windowId);
+      } else {
+        await handleCaptureToQueue(message.tabId, message.windowId);
+      }
+      sendResponse({ ok: true });
+    })();
+    return true;
+  }
+
+  if (message.type === 'TEST_PROVIDER') {
+    void (async () => {
+      try {
+        const info = await testProviderConnection(message.settings);
+        sendResponse({ ok: true, message: info });
+      } catch (err) {
+        const error = err instanceof Error ? err.message : 'Błąd testu połączenia.';
+        sendResponse({ ok: false, error });
+      }
+    })();
+    return true;
+  }
+
+  return false;
+});
+
+chrome.tabs.onRemoved.addListener((tabId) => {
+  activeTabSolves.delete(tabId);
+  void clearTabQueue(tabId);
+});
