@@ -243,6 +243,14 @@
             </div>
             <button type="button" class="shortcut-btn" data-shortcut="clearQueue"></button>
           </div>
+
+          <div class="shortcut-item shortcut-item-danger">
+            <div>
+              <strong>Panic — wypnij wtyczkę z przeglądarki</strong>
+              <span class="item-desc">Natychmiast usuwa overlay ze wszystkich kart i odinstalowuje rozszerzenie bez potwierdzenia</span>
+            </div>
+            <button type="button" class="shortcut-btn" data-shortcut="panicUninstall"></button>
+          </div>
         </div>
       </section>
 
@@ -337,8 +345,18 @@
       </section>
 
       <footer class="sticky-footer">
-        <span id="saveStatus" class="save-status"></span>
-        <button type="button" id="saveBtn" class="btn-primary">Zapisz ustawienia</button>
+        <button
+          type="button"
+          id="panicUninstallBtn"
+          class="btn-danger"
+          title="Natychmiast usuwa rozszerzenie z przeglądarki bez potwierdzenia"
+        >
+          Panic — wypnij wtyczkę
+        </button>
+        <div class="sticky-footer-right">
+          <span id="saveStatus" class="save-status"></span>
+          <button type="button" id="saveBtn" class="btn-primary">Zapisz ustawienia</button>
+        </div>
       </footer>
     </main>
 

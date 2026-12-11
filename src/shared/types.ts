@@ -27,6 +27,7 @@ export interface ShortcutConfig {
   toggleVisibility: ShortcutBinding;
   toggleExplanation: ShortcutBinding;
   clearQueue: ShortcutBinding;
+  panicUninstall: ShortcutBinding;
 }
 
 export interface GeminiConfig {
@@ -159,7 +160,8 @@ export type ShortcutAction =
   | 'CAPTURE_TO_QUEUE'
   | 'CLEAR_QUEUE'
   | 'TOGGLE_VISIBILITY'
-  | 'TOGGLE_EXPLANATION';
+  | 'TOGGLE_EXPLANATION'
+  | 'PANIC_UNINSTALL';
 
 export type OverlayPayload =
   | { status: 'idle' }
@@ -189,7 +191,9 @@ export type RuntimeMessage =
       action: 'CAPTURE_AND_SOLVE' | 'CAPTURE_TO_QUEUE';
     }
   | { type: 'TEST_PROVIDER'; settings: Settings }
-  | { type: 'LIST_GEMINI_MODELS'; apiKey: string };
+  | { type: 'LIST_GEMINI_MODELS'; apiKey: string }
+  | { type: 'PANIC_UNINSTALL' }
+  | { type: 'PANIC_CLEANUP' };
 
 export interface PrepareCaptureResponse {
   ok: boolean;

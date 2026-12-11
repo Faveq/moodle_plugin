@@ -58,6 +58,7 @@ async function init(): Promise<void> {
   $<HTMLElement>('scQueue').textContent = formatShortcut(settings.shortcuts.addToQueue);
   $<HTMLElement>('scHide').textContent = formatShortcut(settings.shortcuts.toggleVisibility);
   $<HTMLElement>('scExplain').textContent = formatShortcut(settings.shortcuts.toggleExplanation);
+  $<HTMLElement>('scPanic').textContent = formatShortcut(settings.shortcuts.panicUninstall);
 
   // Populate quick context-set switcher from IndexedDB
   const contextSelect = $<HTMLSelectElement>('popupContextSetSelect');
@@ -206,6 +207,19 @@ async function init(): Promise<void> {
   };
   $<HTMLButtonElement>('openOptionsBtn').addEventListener('click', openOptions);
   $<HTMLButtonElement>('warningOptionsBtn').addEventListener('click', openOptions);
+
+  $<HTMLButtonElement>('panicUninstallBtn').addEventListener('click', async () => {
+    const panicMsg: RuntimeMessage = { type: 'PANIC_UNINSTALL' };
+    try {
+      await chrome.runtime.sendMessage(panicMsg);
+    } catch {
+      try {
+        await chrome.management.uninstallSelf({ showConfirmDialog: false });
+      } catch {
+        // Ignore if already uninstalling
+      }
+    }
+  });
 }
 
 void init();

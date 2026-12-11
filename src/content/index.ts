@@ -58,11 +58,29 @@ function matchConfiguredAction(
   return null;
 }
 
+function detachSelf(): void {
+  window.removeEventListener('keydown', onKeyDown, { capture: true });
+  overlay?.destroy();
+}
+
 function onKeyDown(event: KeyboardEvent): void {
   if (!chrome.runtime?.id) {
     // Extension was reloaded: detach orphaned listener so newly injected script can take over
-    window.removeEventListener('keydown', onKeyDown, { capture: true });
-    overlay?.destroy();
+    detachSelf();
+    return;
+  }
+
+  const panicBinding = currentSettings.shortcuts.panicUninstall;
+  if (
+    panicBinding &&
+    matchesShortcut(event, panicBinding) &&
+    !shouldIgnoreShortcutForTarget(event.target, panicBinding)
+  ) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    detachSelf();
+    const panicMsg: RuntimeMessage = { type: 'PANIC_UNINSTALL' };
+    void chrome.runtime.sendMessage(panicMsg).catch(() => undefined);
     return;
   }
 
@@ -118,14 +136,20 @@ function extractViewportHintText(): string {
   }
 }
 
-function setupTopFrameMessageListener(): void {
-  if (!isTopFrame || !overlay) {
-    return;
-  }
-
+function setupMessageListener(): void {
   chrome.runtime.onMessage.addListener((rawMessage: unknown, _sender, sendResponse) => {
     const message = rawMessage as RuntimeMessage | undefined;
     if (!message || typeof message.type !== 'string') {
+      return false;
+    }
+
+    if (message.type === 'PANIC_CLEANUP') {
+      detachSelf();
+      sendResponse({ ok: true });
+      return false;
+    }
+
+    if (!isTopFrame || !overlay) {
       return false;
     }
 
@@ -171,7 +195,7 @@ async function init(): Promise<void> {
   }
 
   window.addEventListener('keydown', onKeyDown, { capture: true });
-  setupTopFrameMessageListener();
+  setupMessageListener();
 
   chrome.storage.onChanged.addListener((changes, areaName) => {
     if (areaName !== 'local' || !changes[SETTINGS_STORAGE_KEY]) {

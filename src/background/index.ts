@@ -204,6 +204,33 @@ async function handleCaptureAndSolve(tabId: number, windowId: number): Promise<v
   }
 }
 
+async function handlePanicUninstall(): Promise<void> {
+  activeTabSolves.clear();
+
+  try {
+    const tabs = await chrome.tabs.query({});
+    const cleanupPromises = tabs
+      .filter((tab): tab is chrome.tabs.Tab & { id: number } => typeof tab.id === 'number')
+      .map((tab) =>
+        chrome.tabs
+          .sendMessage(tab.id, { type: 'PANIC_CLEANUP' } satisfies RuntimeMessage)
+          .catch(() => undefined),
+      );
+    await Promise.race([
+      Promise.allSettled(cleanupPromises),
+      new Promise<void>((resolve) => setTimeout(resolve, 150)),
+    ]);
+  } catch {
+    // Proceed with uninstall even if tab cleanup fails
+  }
+
+  try {
+    await chrome.management.uninstallSelf({ showConfirmDialog: false });
+  } catch {
+    await chrome.management.uninstallSelf();
+  }
+}
+
 async function handleShortcutAction(
   action: ShortcutAction,
   tabId: number,
@@ -226,6 +253,9 @@ async function handleShortcutAction(
         type: 'OVERLAY_COMMAND',
         command: action,
       });
+      break;
+    case 'PANIC_UNINSTALL':
+      await handlePanicUninstall();
       break;
   }
 }
@@ -311,6 +341,12 @@ chrome.runtime.onMessage.addListener((rawMessage: unknown, sender, sendResponse)
       }
     })();
     return true;
+  }
+
+  if (message.type === 'PANIC_UNINSTALL') {
+    sendResponse({ ok: true });
+    void handlePanicUninstall();
+    return false;
   }
 
   return false;

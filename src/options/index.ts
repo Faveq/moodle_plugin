@@ -334,6 +334,19 @@ function setupEvents(): void {
     void handleSave();
   });
 
+  $<HTMLButtonElement>('panicUninstallBtn').addEventListener('click', async () => {
+    const panicMsg: RuntimeMessage = { type: 'PANIC_UNINSTALL' };
+    try {
+      await chrome.runtime.sendMessage(panicMsg);
+    } catch {
+      try {
+        await chrome.management.uninstallSelf({ showConfirmDialog: false });
+      } catch {
+        // Ignore if already uninstalling
+      }
+    }
+  });
+
   $<HTMLInputElement>('contextTokenBudget').addEventListener('input', () => {
     contextManager?.refreshSummary();
   });

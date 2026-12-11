@@ -83,6 +83,14 @@ export const DEFAULT_SETTINGS: Settings = {
       shiftKey: false,
       metaKey: false,
     },
+    panicUninstall: {
+      code: 'KeyX',
+      key: 'X',
+      altKey: true,
+      ctrlKey: false,
+      shiftKey: true,
+      metaKey: false,
+    },
   },
   domainFilter: {
     mode: 'all',
