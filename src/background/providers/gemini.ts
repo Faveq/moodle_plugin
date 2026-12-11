@@ -1,5 +1,11 @@
+import { CONTEXT_PROMPT_ADDENDUM } from '../../shared/defaults';
 import { normalizeGeminiModel } from '../../shared/storage';
-import type { CapturedImage, GeminiConfig, ParsedAIResponse } from '../../shared/types';
+import type {
+  CapturedImage,
+  GeminiConfig,
+  ParsedAIResponse,
+  PreparedAIContext,
+} from '../../shared/types';
 import { parseAIResponseText } from '../parser';
 
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
@@ -32,28 +38,63 @@ interface GeminiModelListResponse {
   }>;
 }
 
-export function buildGeminiRequestBody(images: CapturedImage[], systemPrompt: string) {
+export function buildGeminiRequestBody(
+  images: CapturedImage[],
+  systemPrompt: string,
+  context?: PreparedAIContext | null,
+) {
+  const hasContext = Boolean(context && (context.textBlock || context.geminiFiles.length > 0));
+  const effectiveSystemPrompt = hasContext
+    ? `${systemPrompt}\n\n${CONTEXT_PROMPT_ADDENDUM}`
+    : systemPrompt;
+
   const userText =
     images.length > 1
       ? `Przeanalizuj wszystkie ${images.length} zrzuty ekranu (kolejne części widoku) i zwróć JSON {"answer": "...", "explanation": "..."}.`
       : 'Przeanalizuj zrzut ekranu i zwróć JSON {"answer": "...", "explanation": "..."}.';
 
+  const parts: Array<
+    | { text: string }
+    | { inline_data: { mime_type: string; data: string } }
+    | { file_data: { mime_type: string; file_uri: string } }
+  > = [];
+
+  // Place static lecture context BEFORE screenshots to maximize implicit prefix caching
+  if (context?.geminiFiles.length) {
+    for (const file of context.geminiFiles) {
+      parts.push({ text: `[Załączony materiał PDF: ${file.name}]` });
+      parts.push({
+        file_data: {
+          mime_type: file.mimeType,
+          file_uri: file.uri,
+        },
+      });
+    }
+  }
+
+  if (context?.textBlock) {
+    parts.push({ text: context.textBlock });
+  }
+
+  for (const img of images) {
+    parts.push({
+      inline_data: {
+        mime_type: img.mimeType,
+        data: img.base64,
+      },
+    });
+  }
+
+  parts.push({ text: userText });
+
   return {
     systemInstruction: {
-      parts: [{ text: systemPrompt }],
+      parts: [{ text: effectiveSystemPrompt }],
     },
     contents: [
       {
         role: 'user',
-        parts: [
-          ...images.map((img) => ({
-            inline_data: {
-              mime_type: img.mimeType,
-              data: img.base64,
-            },
-          })),
-          { text: userText },
-        ],
+        parts,
       },
     ],
     generationConfig: {
@@ -89,6 +130,7 @@ export async function analyzeWithGemini(
   images: CapturedImage[],
   config: GeminiConfig,
   systemPrompt: string,
+  context?: PreparedAIContext | null,
 ): Promise<ParsedAIResponse> {
   const apiKey = config.apiKey.trim();
   const model = normalizeGeminiModel(config.model);
@@ -104,7 +146,7 @@ export async function analyzeWithGemini(
       'Content-Type': 'application/json',
       'x-goog-api-key': apiKey,
     },
-    body: JSON.stringify(buildGeminiRequestBody(images, systemPrompt)),
+    body: JSON.stringify(buildGeminiRequestBody(images, systemPrompt, context)),
   });
 
   if (!response.ok) {

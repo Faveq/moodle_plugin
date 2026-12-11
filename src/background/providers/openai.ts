@@ -1,7 +1,9 @@
+import { CONTEXT_PROMPT_ADDENDUM } from '../../shared/defaults';
 import type {
   CapturedImage,
   OpenAICompatibleConfig,
   ParsedAIResponse,
+  PreparedAIContext,
 } from '../../shared/types';
 import { parseAIResponseText } from '../parser';
 
@@ -40,7 +42,12 @@ export function buildOpenAIRequestBody(
   images: CapturedImage[],
   model: string,
   systemPrompt: string,
+  context?: PreparedAIContext | null,
 ) {
+  const effectiveSystemContent = context?.textBlock
+    ? `${systemPrompt}\n\n${CONTEXT_PROMPT_ADDENDUM}\n\n${context.textBlock}`
+    : systemPrompt;
+
   const userText =
     images.length > 1
       ? `Przeanalizuj wszystkie ${images.length} zrzuty ekranu (kolejne części widoku) i zwróć wyłącznie JSON {"answer": "...", "explanation": "..."}.`
@@ -52,7 +59,7 @@ export function buildOpenAIRequestBody(
     messages: [
       {
         role: 'system',
-        content: systemPrompt,
+        content: effectiveSystemContent,
       },
       {
         role: 'user',
@@ -103,6 +110,7 @@ export async function analyzeWithOpenAICompatible(
   images: CapturedImage[],
   config: OpenAICompatibleConfig,
   systemPrompt: string,
+  context?: PreparedAIContext | null,
 ): Promise<ParsedAIResponse> {
   const endpoint = resolveChatCompletionsUrl(config.baseUrl);
   const apiKey = config.apiKey.trim();
@@ -122,7 +130,7 @@ export async function analyzeWithOpenAICompatible(
   const response = await fetch(endpoint, {
     method: 'POST',
     headers,
-    body: JSON.stringify(buildOpenAIRequestBody(images, model, systemPrompt)),
+    body: JSON.stringify(buildOpenAIRequestBody(images, model, systemPrompt, context)),
   });
 
   if (!response.ok) {

@@ -10,10 +10,12 @@ import type {
   CapturedImage,
   ImageCaptureFormat,
   OverlayPayload,
+  PrepareCaptureResponse,
   RuntimeMessage,
   ShortcutAction,
   TabStatusResponse,
 } from '../shared/types';
+import { prepareContextForRequest } from './contextBuilder';
 import { analyzeScreenshots, listGeminiModels, testProviderConnection } from './providers';
 
 const MAX_QUEUED_IMAGES = 8;
@@ -42,22 +44,25 @@ async function sendOverlayUpdate(tabId: number, payload: OverlayPayload): Promis
   await sendToTopFrame(tabId, { type: 'OVERLAY_UPDATE', payload });
 }
 
-async function prepareTabForCapture(tabId: number): Promise<void> {
-  const timeout = new Promise<void>((resolve) => setTimeout(resolve, 250));
+async function prepareTabForCapture(tabId: number): Promise<string> {
+  const timeout = new Promise<string>((resolve) => setTimeout(() => resolve(''), 250));
   const askFrame = chrome.tabs
     .sendMessage(tabId, { type: 'PREPARE_CAPTURE' } satisfies RuntimeMessage, { frameId: 0 })
-    .then(() => undefined)
-    .catch(() => undefined);
+    .then((resp) => {
+      const typed = resp as PrepareCaptureResponse | undefined;
+      return typeof typed?.viewportText === 'string' ? typed.viewportText : '';
+    })
+    .catch(() => '');
 
-  await Promise.race([askFrame, timeout]);
+  return Promise.race([askFrame, timeout]);
 }
 
 async function captureCleanViewport(
   tabId: number,
   windowId: number,
   format: ImageCaptureFormat,
-): Promise<CapturedImage> {
-  await prepareTabForCapture(tabId);
+): Promise<{ image: CapturedImage; viewportText: string }> {
+  const viewportText = await prepareTabForCapture(tabId);
 
   const options: chrome.tabs.CaptureVisibleTabOptions =
     format === 'jpeg' ? { format: 'jpeg', quality: 90 } : { format: 'png' };
@@ -66,10 +71,13 @@ async function captureCleanViewport(
   const { mimeType, base64 } = parseDataUrl(dataUrl);
 
   return {
-    dataUrl,
-    mimeType,
-    base64,
-    capturedAt: Date.now(),
+    image: {
+      dataUrl,
+      mimeType,
+      base64,
+      capturedAt: Date.now(),
+    },
+    viewportText,
   };
 }
 
@@ -80,7 +88,7 @@ async function handleCaptureToQueue(tabId: number, windowId: number): Promise<vo
   }
 
   try {
-    const shot = await captureCleanViewport(tabId, windowId, settings.imageFormat);
+    const { image: shot } = await captureCleanViewport(tabId, windowId, settings.imageFormat);
     const currentQueue = await getTabQueue(tabId);
     const updatedQueue = [...currentQueue, shot];
     while (updatedQueue.length > MAX_QUEUED_IMAGES) {
@@ -109,7 +117,11 @@ async function handleCaptureAndSolve(tabId: number, windowId: number): Promise<v
 
   activeTabSolves.add(tabId);
   try {
-    const currentShot = await captureCleanViewport(tabId, windowId, settings.imageFormat);
+    const { image: currentShot, viewportText } = await captureCleanViewport(
+      tabId,
+      windowId,
+      settings.imageFormat,
+    );
     const queuedShots = await getTabQueue(tabId);
     const allImages = [...queuedShots, currentShot];
     await clearTabQueue(tabId);
@@ -119,7 +131,8 @@ async function handleCaptureAndSolve(tabId: number, windowId: number): Promise<v
       imageCount: allImages.length,
     });
 
-    const { result, modelUsed } = await analyzeScreenshots(allImages, settings);
+    const preparedContext = await prepareContextForRequest(settings, viewportText);
+    const { result, modelUsed } = await analyzeScreenshots(allImages, settings, preparedContext);
     const timestamp = Date.now();
 
     await saveLastAnswer({

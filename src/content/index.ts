@@ -93,6 +93,15 @@ function onKeyDown(event: KeyboardEvent): void {
   void chrome.runtime.sendMessage(message).catch(() => undefined);
 }
 
+function extractViewportHintText(): string {
+  try {
+    const raw = document.body?.innerText ?? '';
+    return raw.replace(/\s+/g, ' ').trim().slice(0, 4000);
+  } catch {
+    return '';
+  }
+}
+
 function setupTopFrameMessageListener(): void {
   if (!isTopFrame || !overlay) {
     return;
@@ -106,7 +115,7 @@ function setupTopFrameMessageListener(): void {
 
     if (message.type === 'PREPARE_CAPTURE') {
       void overlay.prepareForCapture().then(() => {
-        sendResponse({ ok: true });
+        sendResponse({ ok: true, viewportText: extractViewportHintText() });
       });
       return true;
     }
