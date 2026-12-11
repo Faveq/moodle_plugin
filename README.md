@@ -16,6 +16,12 @@ Lekkie rozszerzenie do przeglądarek opartych na Chromium (Chrome, Brave, Edge, 
   - Kontener używa zamkniętego `ShadowRoot` (`mode: 'closed'`), `pointer-events: none` i nigdy nie przejmuje fokusu (`blur` / `visibilitychange` nie są wywoływane).
   - Przed wykonaniem nowego screenshota overlay automatycznie znika na czas zrzutu, aby model AI nie widział poprzedniej odpowiedzi.
   - Domyślnie pokazuje ultra-krótką odpowiedź (np. `B` lub `A, C`), z możliwością rozwinięcia krótkiego wyjaśnienia skrótem klawiszowym.
+- **Baza wiedzy z wykładów (Kontekst / Przedmioty):**
+  - Lokalne parsowanie plików **PDF** (strona po stronie), **PPTX** (slajdy + notatki prelegenta) oraz **TXT / MD** i ręcznych notatek — przechowywane w **IndexedDB** (`unlimitedStorage`).
+  - Organizacja w **Zestawy / Przedmioty** z szybkim przełączaniem aktywnego przedmiotu bezpośrednio w Popupie oraz **eksportem / importem** całego zestawu do pliku `.json`.
+  - **Tryb hybrydowy dla skanów i schematów PDF:** opcja przełączenia konkretnego pliku PDF w tryb *Pełny PDF (Gemini File API)* z automatycznym odnawianiem pliku po 48h.
+  - **Prefix Caching + BM25:** typowe zestawy są wysyłane jako stały prefiks przed zrzutem ekranu (co uruchamia cache modelu), a po przekroczeniu budżetu tokenów automatyczny ranking **BM25** wybiera najtrafniejsze slajdy na podstawie tekstu widocznego na stronie.
+  - **Priorytet wykładów i źródła:** model traktuje wgrane slajdy jako nadrzędne źródło prawdy, zachowując zwięzłą odpowiedź (`B`) oraz wskazując źródłowy plik i numer slajdu/strony w rozwijanym wyjaśnieniu (`Alt + E`).
 - **Pełna konfigurowalność:** Własne skróty klawiszowe (z ochroną polskich znaków `AltGr` oraz pól tekstowych), wybór rogu ekranu, przezroczystości, rozmiaru czcionki, auto-ukrywania, filtra domen (`Allowlist` / `Blocklist`) oraz promptu systemowego.
 - **Obsługa ramek (`<iframe>`):** Skróty klawiszowe działają również wtedy, gdy kursor znajduje się wewnątrz zagnieżdżonego edytora lub ramki (np. edytory tekstowe w Moodle).
 
@@ -88,16 +94,19 @@ Wszystkie skróty można dowolnie zmienić w ustawieniach wtyczki (np. na pojedy
 │   │   ├── defaults.ts        # Domyślne ustawienia i prompt systemowy
 │   │   ├── shortcuts.ts       # Obsługa i formatowanie skrótów klawiszowych
 │   │   ├── domains.ts         # Filtrowanie domen (all / allowlist / blocklist)
-│   │   └── storage.ts         # Wrappery na chrome.storage.local i session
+│   │   ├── storage.ts         # Wrappery na chrome.storage.local i session
+│   │   └── contextDb.ts       # Baza IndexedDB na zestawy i dokumenty kontekstowe
 │   ├── background/
 │   │   ├── index.ts           # Service Worker (captureVisibleTab + kolejka)
+│   │   ├── contextBuilder.ts  # Składanie prefiksu kontekstu i selekcja BM25
+│   │   ├── geminiFiles.ts     # Upload i odnawianie PDF w Gemini File API (48h)
 │   │   ├── parser.ts          # Odporny parser odpowiedzi JSON / plain-text
 │   │   └── providers/         # Adaptery Google Gemini oraz OpenAI-compatible
 │   ├── content/
 │   │   ├── index.ts           # Nasłuch klawiatury (w tym iframe) i synchronizacja
 │   │   └── overlay.ts         # Izolowany mikro-overlay w zamkniętym Shadow DOM
-│   ├── options/               # Strona ustawień (options.html)
-│   └── popup/                 # Podręczny panel statusu (popup.html)
+│   ├── options/               # Strona ustawień, menedżer kontekstu i parsery PDF/PPTX/TXT
+│   └── popup/                 # Podręczny panel statusu i przełącznik przedmiotu
 ├── tests/                     # Testy jednostkowe (Vitest)
 ├── vite.config.ts             # Konfiguracja buildu dla background / options / popup
 └── vite.content.config.ts     # Osobny build IIFE dla content.js (bez importów ESM)
