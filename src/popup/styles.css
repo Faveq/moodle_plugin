@@ -230,3 +230,14 @@ kbd {
 .hidden {
   display: none !important;
 }
+
+.context-select {
+  max-width: 195px;
+  background: #0f172a;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 3px 6px;
+  font-family: inherit;
+  font-size: 12px;
+}

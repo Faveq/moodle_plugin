@@ -1,3 +1,4 @@
+import { listContextSets, listDocumentsInSet } from '../shared/contextDb';
 import { isDomainAllowed } from '../shared/domains';
 import { formatShortcut } from '../shared/shortcuts';
 import { getSettings, saveSettings } from '../shared/storage';
@@ -57,6 +58,43 @@ async function init(): Promise<void> {
   $<HTMLElement>('scQueue').textContent = formatShortcut(settings.shortcuts.addToQueue);
   $<HTMLElement>('scHide').textContent = formatShortcut(settings.shortcuts.toggleVisibility);
   $<HTMLElement>('scExplain').textContent = formatShortcut(settings.shortcuts.toggleExplanation);
+
+  // Populate quick context-set switcher from IndexedDB
+  const contextSelect = $<HTMLSelectElement>('popupContextSetSelect');
+  try {
+    const sets = await listContextSets();
+    contextSelect.replaceChildren();
+
+    const noneOpt = document.createElement('option');
+    noneOpt.value = '';
+    noneOpt.textContent = 'Brak kontekstu';
+    contextSelect.appendChild(noneOpt);
+
+    for (const set of sets) {
+      const docs = await listDocumentsInSet(set.id);
+      const enabledCount = docs.filter((d) => d.enabled).length;
+      const opt = document.createElement('option');
+      opt.value = set.id;
+      opt.textContent = `${set.name} (${enabledCount})`;
+      contextSelect.appendChild(opt);
+    }
+
+    const activeExists = sets.some((s) => s.id === settings.context.activeSetId);
+    contextSelect.value = activeExists && settings.context.activeSetId ? settings.context.activeSetId : '';
+
+    contextSelect.addEventListener('change', async () => {
+      settings = {
+        ...settings,
+        context: {
+          ...settings.context,
+          activeSetId: contextSelect.value || null,
+        },
+      };
+      await saveSettings(settings);
+    });
+  } catch {
+    contextSelect.disabled = true;
+  }
 
   const { hostname, restricted } = extractTabHostname(activeTab?.url);
   const domainAllowed = !restricted && isDomainAllowed(hostname, settings.domainFilter);

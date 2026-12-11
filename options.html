@@ -130,8 +130,71 @@
       </section>
 
       <section class="card">
+        <h2>2. Baza wiedzy / Kontekst (Prezentacje i notatki)</h2>
+        <p class="hint">
+          Dodaj wykłady dla przedmiotu (PDF, PPTX, TXT/MD lub własne notatki). Aktywny zestaw jest automatycznie dołączany do zapytań i ma priorytet nad wiedzą ogólną, a w wyjaśnieniu pod <code>Alt + E</code> model wskaże źródłowy slajd.
+        </p>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="activeContextSetSelect">Aktywny przedmiot / zestaw kontekstu</label>
+            <select id="activeContextSetSelect"></select>
+          </div>
+          <div class="field">
+            <label for="contextTokenBudget">Budżet tokenów (powyżej włącza się BM25)</label>
+            <input type="number" id="contextTokenBudget" min="4000" max="500000" step="2000" />
+          </div>
+        </div>
+
+        <div class="context-toolbar">
+          <button type="button" id="newContextSetBtn" class="btn-secondary">+ Nowy przedmiot</button>
+          <button type="button" id="renameContextSetBtn" class="btn-secondary">Zmień nazwę</button>
+          <button type="button" id="deleteContextSetBtn" class="btn-secondary danger-text">Usuń</button>
+          <button type="button" id="exportContextSetBtn" class="btn-secondary">Eksportuj (.json)</button>
+          <button type="button" id="importContextSetBtn" class="btn-secondary">Importuj (.json)</button>
+          <input type="file" id="importContextFileInput" accept=".json,application/json" class="hidden" />
+        </div>
+
+        <div class="actions-inline">
+          <span id="contextStatus" class="status-inline"></span>
+        </div>
+
+        <div id="contextWorkspace" class="context-workspace hidden">
+          <div id="contextDropZone" class="drop-zone">
+            <strong>Przeciągnij tutaj pliki wykładów lub kliknij, aby wybrać</strong>
+            <span class="item-desc">Obsługiwane formaty: PDF, PPTX (ze slajdami i notatkami), TXT, MD</span>
+            <input
+              type="file"
+              id="contextFileInput"
+              multiple
+              accept=".pdf,.pptx,.txt,.md,.markdown,.csv"
+              class="hidden"
+            />
+          </div>
+
+          <details class="note-details">
+            <summary>+ Dodaj własną notatkę tekstową</summary>
+            <div class="note-form">
+              <div class="field">
+                <label for="textNoteTitle">Nazwa notatki</label>
+                <input type="text" id="textNoteTitle" placeholder="np. Wzory i definicje — Wykład 4" />
+              </div>
+              <div class="field">
+                <label for="textNoteContent">Treść notatki</label>
+                <textarea id="textNoteContent" rows="4" placeholder="Wklej notatki, definicje, fragmenty skryptu..."></textarea>
+              </div>
+              <button type="button" id="addTextNoteBtn" class="btn-secondary">Dodaj notatkę do zestawu</button>
+            </div>
+          </details>
+
+          <div id="contextSetSummary" class="context-summary"></div>
+          <div id="contextDocsList" class="docs-list"></div>
+        </div>
+      </section>
+
+      <section class="card">
         <div class="card-header-row">
-          <h2>2. Skróty klawiszowe</h2>
+          <h2>3. Skróty klawiszowe</h2>
           <button type="button" id="resetShortcutsBtn" class="btn-ghost">
             Przywróć domyślne
           </button>
@@ -184,7 +247,7 @@
       </section>
 
       <section class="card">
-        <h2>3. Dyskretny overlay</h2>
+        <h2>4. Dyskretny overlay</h2>
 
         <div class="field-row">
           <div class="field">
@@ -240,7 +303,7 @@
       </section>
 
       <section class="card">
-        <h2>4. Zakres stron (filtr domen)</h2>
+        <h2>5. Zakres stron (filtr domen)</h2>
 
         <div class="field">
           <label for="domainMode">Gdzie wtyczka ma reagować na skróty</label>
@@ -263,7 +326,7 @@
 
       <section class="card">
         <div class="card-header-row">
-          <h2>5. Prompt systemowy</h2>
+          <h2>6. Prompt systemowy</h2>
           <button type="button" id="resetPromptBtn" class="btn-ghost">
             Przywróć domyślny prompt
           </button>

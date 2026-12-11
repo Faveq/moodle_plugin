@@ -1,4 +1,5 @@
 import {
+  DEFAULT_CONTEXT_TOKEN_BUDGET,
   DEFAULT_GEMINI_MODEL,
   DEFAULT_SETTINGS,
   DEFAULT_SYSTEM_PROMPT,
@@ -17,11 +18,13 @@ import type {
   Settings,
   ShortcutConfig,
 } from '../shared/types';
+import { ContextManagerUI } from './contextManager';
 
 type ShortcutKey = keyof ShortcutConfig;
 
 let workingShortcuts: ShortcutConfig = structuredClone(DEFAULT_SETTINGS.shortcuts);
 let activeRecordingKey: ShortcutKey | null = null;
+let contextManager: ContextManagerUI | null = null;
 
 function $<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -92,7 +95,13 @@ function collectFormSettings(): Settings {
     },
     systemPrompt:
       $<HTMLTextAreaElement>('systemPrompt').value.trim() || DEFAULT_SYSTEM_PROMPT,
-    context: structuredClone(DEFAULT_SETTINGS.context),
+    context: {
+      activeSetId: contextManager?.getActiveSetId() ?? null,
+      tokenBudget: Math.max(
+        4000,
+        Number($<HTMLInputElement>('contextTokenBudget').value) || DEFAULT_CONTEXT_TOKEN_BUDGET,
+      ),
+    },
   };
 }
 
@@ -120,6 +129,7 @@ function populateForm(settings: Settings): void {
   $<HTMLSelectElement>('domainMode').value = settings.domainFilter.mode;
   $<HTMLTextAreaElement>('domainList').value = settings.domainFilter.domains.join('\n');
 
+  $<HTMLInputElement>('contextTokenBudget').value = String(settings.context.tokenBudget);
   $<HTMLTextAreaElement>('systemPrompt').value = settings.systemPrompt;
 
   updateProviderVisibility();
@@ -323,12 +333,35 @@ function setupEvents(): void {
   $<HTMLButtonElement>('saveBtn').addEventListener('click', () => {
     void handleSave();
   });
+
+  $<HTMLInputElement>('contextTokenBudget').addEventListener('input', () => {
+    contextManager?.refreshSummary();
+  });
 }
 
 async function init(): Promise<void> {
   setupEvents();
   const settings = await getSettings();
   populateForm(settings);
+
+  contextManager = new ContextManagerUI({
+    onActiveSetChange: async (setId) => {
+      const current = await getSettings();
+      await saveSettings({
+        ...current,
+        context: {
+          ...current.context,
+          activeSetId: setId,
+        },
+      });
+    },
+    getTokenBudget: () =>
+      Math.max(
+        4000,
+        Number($<HTMLInputElement>('contextTokenBudget').value) || DEFAULT_CONTEXT_TOKEN_BUDGET,
+      ),
+  });
+  await contextManager.init(settings.context.activeSetId);
 }
 
 void init();
