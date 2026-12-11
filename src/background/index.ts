@@ -33,11 +33,34 @@ function parseDataUrl(dataUrl: string): { mimeType: 'image/png' | 'image/jpeg'; 
   };
 }
 
+async function injectContentScript(tabId: number): Promise<boolean> {
+  if (!chrome.scripting?.executeScript) {
+    return false;
+  }
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId, allFrames: true },
+      files: ['content.js'],
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function sendToTopFrame(tabId: number, message: RuntimeMessage): Promise<void> {
   try {
     await chrome.tabs.sendMessage(tabId, message, { frameId: 0 });
   } catch {
-    // Ignore when tab closed or restricted URL (e.g. chrome://)
+    // Tab may have been open before extension reload; inject content.js and retry once
+    const injected = await injectContentScript(tabId);
+    if (injected) {
+      try {
+        await chrome.tabs.sendMessage(tabId, message, { frameId: 0 });
+      } catch {
+        // Ignore restricted/closed tab
+      }
+    }
   }
 }
 
@@ -251,17 +274,17 @@ chrome.runtime.onMessage.addListener((rawMessage: unknown, sender, sendResponse)
   }
 
   if (message.type === 'TRIGGER_TAB_ACTION') {
+    // Acknowledge immediately so popup can close cleanly without dropping the IPC message
+    sendResponse({ ok: true });
     void (async () => {
-      // Short pause so popup window closing does not interfere with viewport
       await new Promise((resolve) => setTimeout(resolve, 140));
       if (message.action === 'CAPTURE_AND_SOLVE') {
         await handleCaptureAndSolve(message.tabId, message.windowId);
       } else {
         await handleCaptureToQueue(message.tabId, message.windowId);
       }
-      sendResponse({ ok: true });
     })();
-    return true;
+    return false;
   }
 
   if (message.type === 'TEST_PROVIDER') {
@@ -296,4 +319,19 @@ chrome.runtime.onMessage.addListener((rawMessage: unknown, sender, sendResponse)
 chrome.tabs.onRemoved.addListener((tabId) => {
   activeTabSolves.delete(tabId);
   void clearTabQueue(tabId);
+});
+
+chrome.runtime.onInstalled.addListener(() => {
+  void (async () => {
+    try {
+      const tabs = await chrome.tabs.query({ url: ['http://*/*', 'https://*/*'] });
+      for (const tab of tabs) {
+        if (typeof tab.id === 'number') {
+          await injectContentScript(tab.id);
+        }
+      }
+    } catch {
+      // Ignore if tabs cannot be queried
+    }
+  })();
 });

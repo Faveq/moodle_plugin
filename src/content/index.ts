@@ -59,6 +59,13 @@ function matchConfiguredAction(
 }
 
 function onKeyDown(event: KeyboardEvent): void {
+  if (!chrome.runtime?.id) {
+    // Extension was reloaded: detach orphaned listener so newly injected script can take over
+    window.removeEventListener('keydown', onKeyDown, { capture: true });
+    overlay?.destroy();
+    return;
+  }
+
   if (!isAllowedOnCurrentPage()) {
     return;
   }
@@ -90,7 +97,16 @@ function onKeyDown(event: KeyboardEvent): void {
     type: 'SHORTCUT_ACTION',
     action: matched.action,
   };
-  void chrome.runtime.sendMessage(message).catch(() => undefined);
+  void chrome.runtime.sendMessage(message).catch((err) => {
+    const errMsg = err instanceof Error ? err.message : '';
+    if (errMsg.includes('context invalidated') || !chrome.runtime?.id) {
+      window.removeEventListener('keydown', onKeyDown, { capture: true });
+      overlay?.update({
+        status: 'error',
+        message: 'Wtyczka została przeładowana — odśwież kartę (F5).',
+      });
+    }
+  });
 }
 
 function extractViewportHintText(): string {
@@ -171,4 +187,9 @@ async function init(): Promise<void> {
   });
 }
 
-void init();
+const INIT_FLAG = '__pnh_runtime_id__';
+const runtimeId = chrome.runtime?.id;
+if (runtimeId && (globalThis as Record<string, unknown>)[INIT_FLAG] !== runtimeId) {
+  (globalThis as Record<string, unknown>)[INIT_FLAG] = runtimeId;
+  void init();
+}

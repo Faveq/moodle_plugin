@@ -169,7 +169,7 @@ async function init(): Promise<void> {
     $<HTMLButtonElement>('clearQueueBtn').classList.add('hidden');
   });
 
-  solveBtn.addEventListener('click', () => {
+  solveBtn.addEventListener('click', async () => {
     if (typeof activeTab?.id !== 'number' || typeof activeTab?.windowId !== 'number') return;
     const msg: RuntimeMessage = {
       type: 'TRIGGER_TAB_ACTION',
@@ -177,11 +177,15 @@ async function init(): Promise<void> {
       windowId: activeTab.windowId,
       action: 'CAPTURE_AND_SOLVE',
     };
-    void chrome.runtime.sendMessage(msg);
+    try {
+      await chrome.runtime.sendMessage(msg);
+    } catch {
+      // Ignore if worker is restarting
+    }
     window.close();
   });
 
-  queueBtn.addEventListener('click', () => {
+  queueBtn.addEventListener('click', async () => {
     if (typeof activeTab?.id !== 'number' || typeof activeTab?.windowId !== 'number') return;
     const msg: RuntimeMessage = {
       type: 'TRIGGER_TAB_ACTION',
@@ -189,7 +193,11 @@ async function init(): Promise<void> {
       windowId: activeTab.windowId,
       action: 'CAPTURE_TO_QUEUE',
     };
-    void chrome.runtime.sendMessage(msg);
+    try {
+      await chrome.runtime.sendMessage(msg);
+    } catch {
+      // Ignore if worker is restarting
+    }
     window.close();
   });
 
