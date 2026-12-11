@@ -43,7 +43,10 @@ export function buildGeminiRequestBody(
   systemPrompt: string,
   context?: PreparedAIContext | null,
 ) {
-  const hasContext = Boolean(context && (context.textBlock || context.geminiFiles.length > 0));
+  const hasContext = Boolean(
+    context &&
+      (context.textBlock || context.geminiFiles.length > 0 || context.geminiInlineFiles.length > 0),
+  );
   const effectiveSystemPrompt = hasContext
     ? `${systemPrompt}\n\n${CONTEXT_PROMPT_ADDENDUM}`
     : systemPrompt;
@@ -60,6 +63,18 @@ export function buildGeminiRequestBody(
   > = [];
 
   // Place static lecture context BEFORE screenshots to maximize implicit prefix caching
+  if (context?.geminiInlineFiles.length) {
+    for (const file of context.geminiInlineFiles) {
+      parts.push({ text: `[Załączony materiał PDF: ${file.name}]` });
+      parts.push({
+        inline_data: {
+          mime_type: file.mimeType,
+          data: file.base64,
+        },
+      });
+    }
+  }
+
   if (context?.geminiFiles.length) {
     for (const file of context.geminiFiles) {
       parts.push({ text: `[Załączony materiał PDF: ${file.name}]` });

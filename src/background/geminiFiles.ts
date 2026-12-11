@@ -17,26 +17,42 @@ interface GeminiFileResponse {
   file?: GeminiFileMeta;
 }
 
-async function waitForFileActive(fileName: string, apiKey: string): Promise<void> {
-  for (let attempt = 0; attempt < 12; attempt += 1) {
+export function fingerprintApiKey(apiKey: string): string {
+  const trimmed = apiKey.trim();
+  if (trimmed.length <= 8) return trimmed;
+  return `${trimmed.slice(0, 4)}...${trimmed.slice(-4)}:${trimmed.length}`;
+}
+
+export async function blobToBase64(blob: Blob): Promise<string> {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const parts: string[] = [];
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    parts.push(String.fromCharCode(...bytes.subarray(i, i + chunkSize)));
+  }
+  return btoa(parts.join(''));
+}
+
+async function waitForFileActive(fileName: string, apiKey: string): Promise<boolean> {
+  for (let attempt = 0; attempt < 15; attempt += 1) {
     const res = await fetch(`${GEMINI_FILES_BASE}/${fileName}`, {
       method: 'GET',
       headers: {
         'x-goog-api-key': apiKey,
       },
     });
-    if (!res.ok) {
-      return;
-    }
-    const data = (await res.json()) as GeminiFileMeta;
-    if (data.state === 'ACTIVE') {
-      return;
-    }
-    if (data.state === 'FAILED') {
-      throw new Error(`Gemini nie mogło przetworzyć pliku PDF (${fileName}).`);
+    if (res.ok) {
+      const data = (await res.json()) as GeminiFileMeta;
+      if (data.state === 'ACTIVE') {
+        return true;
+      }
+      if (data.state === 'FAILED') {
+        throw new Error(`Gemini nie mogło przetworzyć pliku PDF (${fileName}).`);
+      }
     }
     await new Promise((resolve) => setTimeout(resolve, 1000));
   }
+  return false;
 }
 
 export async function uploadPdfToGeminiFiles(
@@ -44,13 +60,15 @@ export async function uploadPdfToGeminiFiles(
   displayName: string,
   apiKey: string,
 ): Promise<GeminiUploadedFileRef> {
+  const buffer = await blob.arrayBuffer();
+
   const startRes = await fetch(GEMINI_UPLOAD_URL, {
     method: 'POST',
     headers: {
       'x-goog-api-key': apiKey,
       'X-Goog-Upload-Protocol': 'resumable',
       'X-Goog-Upload-Command': 'start',
-      'X-Goog-Upload-Header-Content-Length': String(blob.size),
+      'X-Goog-Upload-Header-Content-Length': String(buffer.byteLength),
       'X-Goog-Upload-Header-Content-Type': 'application/pdf',
       'Content-Type': 'application/json',
     },
@@ -71,12 +89,12 @@ export async function uploadPdfToGeminiFiles(
   const uploadRes = await fetch(uploadUrl, {
     method: 'POST',
     headers: {
-      'Content-Length': String(blob.size),
+      'x-goog-api-key': apiKey,
       'X-Goog-Upload-Offset': '0',
       'X-Goog-Upload-Command': 'upload, finalize',
       'Content-Type': 'application/pdf',
     },
-    body: blob,
+    body: buffer,
   });
 
   if (!uploadRes.ok) {
@@ -89,8 +107,10 @@ export async function uploadPdfToGeminiFiles(
     throw new Error('Niepełna odpowiedź z Gemini File API po wgraniu PDF.');
   }
 
-  if (meta.state === 'PROCESSING') {
-    await waitForFileActive(meta.name, apiKey);
+  // Always verify file is propagated and ACTIVE before generateContent
+  const isReady = await waitForFileActive(meta.name, apiKey);
+  if (!isReady) {
+    throw new Error(`Plik PDF (${displayName}) nie osiągnął statusu ACTIVE w Gemini File API.`);
   }
 
   const parsedExpiry = meta.expirationTime ? Date.parse(meta.expirationTime) : Number.NaN;
@@ -103,15 +123,25 @@ export async function uploadPdfToGeminiFiles(
     name: meta.name,
     mimeType: meta.mimeType || 'application/pdf',
     expiresAt,
+    apiKeyFingerprint: fingerprintApiKey(apiKey),
   };
 }
 
 export async function ensureGeminiFileRef(
   doc: ContextDocument,
   apiKey: string,
+  forceReupload = false,
 ): Promise<GeminiUploadedFileRef | null> {
-  if (doc.geminiFile && doc.geminiFile.expiresAt > Date.now() + EXPIRY_SAFETY_BUFFER_MS) {
-    return doc.geminiFile;
+  const currentFingerprint = fingerprintApiKey(apiKey);
+  const cached = doc.geminiFile;
+
+  if (
+    !forceReupload &&
+    cached &&
+    cached.expiresAt > Date.now() + EXPIRY_SAFETY_BUFFER_MS &&
+    cached.apiKeyFingerprint === currentFingerprint
+  ) {
+    return cached;
   }
 
   if (!doc.pdfBlob) {
@@ -121,4 +151,8 @@ export async function ensureGeminiFileRef(
   const uploaded = await uploadPdfToGeminiFiles(doc.pdfBlob, doc.name, apiKey);
   await updateDocumentGeminiFile(doc.id, uploaded);
   return uploaded;
+}
+
+export async function clearDocumentGeminiFile(docId: string): Promise<void> {
+  await updateDocumentGeminiFile(docId, undefined);
 }

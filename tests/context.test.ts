@@ -122,6 +122,7 @@ describe('context builder (prefix mode & BM25 fallback)', () => {
     };
     const context: PreparedAIContext = {
       textBlock: '=== MATERIAŁY ===\n[Plik: W1.pptx | Slajd 1]\nTreść',
+      geminiInlineFiles: [{ base64: 'UERGREFUQQ==', mimeType: 'application/pdf', name: 'wyklad.pdf' }],
       geminiFiles: [{ uri: 'https://files/abc', mimeType: 'application/pdf', name: 'skan.pdf' }],
       usedBm25: false,
       includedChunks: 1,
@@ -131,11 +132,17 @@ describe('context builder (prefix mode & BM25 fallback)', () => {
     const geminiBody = buildGeminiRequestBody([shot], 'SYS', context);
     expect(geminiBody.systemInstruction.parts[0].text).toContain('NADRZĘDNE źródło prawdy');
     const parts = geminiBody.contents[0].parts;
-    // file_data & textBlock must precede inline_data screenshot
+    // inline PDF, file_data & textBlock must precede inline_data screenshot
+    const inlinePdfIdx = parts.findIndex(
+      (p) => 'inline_data' in p && p.inline_data.mime_type === 'application/pdf',
+    );
     const fileIdx = parts.findIndex((p) => 'file_data' in p);
     const ctxIdx = parts.findIndex((p) => 'text' in p && p.text.includes('MATERIAŁY'));
-    const imgIdx = parts.findIndex((p) => 'inline_data' in p);
-    expect(fileIdx).toBeGreaterThanOrEqual(0);
+    const imgIdx = parts.findIndex(
+      (p) => 'inline_data' in p && p.inline_data.mime_type === 'image/png',
+    );
+    expect(inlinePdfIdx).toBeGreaterThanOrEqual(0);
+    expect(fileIdx).toBeGreaterThan(inlinePdfIdx);
     expect(ctxIdx).toBeGreaterThan(fileIdx);
     expect(imgIdx).toBeGreaterThan(ctxIdx);
 

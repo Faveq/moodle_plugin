@@ -83,6 +83,7 @@ export interface GeminiUploadedFileRef {
   name: string;
   mimeType: string;
   expiresAt: number;
+  apiKeyFingerprint?: string;
 }
 
 export interface ContextSet {
@@ -127,7 +128,8 @@ export interface ExportedContextSet {
 
 export interface PreparedAIContext {
   textBlock: string;
-  geminiFiles: Array<{ uri: string; mimeType: string; name: string }>;
+  geminiFiles: Array<{ uri: string; mimeType: string; name: string; docId?: string }>;
+  geminiInlineFiles: Array<{ base64: string; mimeType: string; name: string }>;
   usedBm25: boolean;
   includedChunks: number;
   totalChunks: number;

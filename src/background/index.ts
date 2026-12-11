@@ -16,6 +16,7 @@ import type {
   TabStatusResponse,
 } from '../shared/types';
 import { prepareContextForRequest } from './contextBuilder';
+import { clearDocumentGeminiFile } from './geminiFiles';
 import { analyzeScreenshots, listGeminiModels, testProviderConnection } from './providers';
 
 const MAX_QUEUED_IMAGES = 8;
@@ -131,8 +132,28 @@ async function handleCaptureAndSolve(tabId: number, windowId: number): Promise<v
       imageCount: allImages.length,
     });
 
-    const preparedContext = await prepareContextForRequest(settings, viewportText);
-    const { result, modelUsed } = await analyzeScreenshots(allImages, settings, preparedContext);
+    let preparedContext = await prepareContextForRequest(settings, viewportText);
+    let analysisOutput: { result: { answer: string; explanation: string }; modelUsed: string };
+
+    try {
+      analysisOutput = await analyzeScreenshots(allImages, settings, preparedContext);
+    } catch (firstErr) {
+      const msg = firstErr instanceof Error ? firstErr.message : '';
+      const hasFileApiRefs = Boolean(preparedContext?.geminiFiles.length);
+      if (hasFileApiRefs && msg.includes('(404)')) {
+        for (const f of preparedContext!.geminiFiles) {
+          if (f.docId) {
+            await clearDocumentGeminiFile(f.docId);
+          }
+        }
+        preparedContext = await prepareContextForRequest(settings, viewportText, true);
+        analysisOutput = await analyzeScreenshots(allImages, settings, preparedContext);
+      } else {
+        throw firstErr;
+      }
+    }
+
+    const { result, modelUsed } = analysisOutput;
     const timestamp = Date.now();
 
     await saveLastAnswer({

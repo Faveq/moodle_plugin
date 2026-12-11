@@ -1,7 +1,9 @@
 import { listDocumentsInSet } from '../shared/contextDb';
 import { DEFAULT_CONTEXT_TOKEN_BUDGET } from '../shared/defaults';
 import type { ContextDocument, PreparedAIContext, Settings } from '../shared/types';
-import { ensureGeminiFileRef } from './geminiFiles';
+import { blobToBase64, ensureGeminiFileRef } from './geminiFiles';
+
+const MAX_INLINE_PDF_TOTAL_BYTES = 15 * 1024 * 1024;
 
 const STOPWORDS = new Set([
   'the', 'and', 'for', 'that', 'with', 'this', 'from', 'are', 'was', 'were', 'not', 'but',
@@ -135,7 +137,7 @@ export function buildTextContextFromDocuments(
   docs: ContextDocument[],
   tokenBudget: number,
   viewportHintText?: string,
-): Omit<PreparedAIContext, 'geminiFiles'> {
+): Omit<PreparedAIContext, 'geminiFiles' | 'geminiInlineFiles'> {
   const flattened: FlattenedChunk[] = [];
 
   docs.forEach((doc, docOrder) => {
@@ -188,6 +190,7 @@ export function buildTextContextFromDocuments(
 export async function prepareContextForRequest(
   settings: Settings,
   viewportHintText?: string,
+  forceReuploadFiles = false,
 ): Promise<PreparedAIContext | null> {
   const activeSetId = settings.context?.activeSetId;
   if (!activeSetId) {
@@ -200,19 +203,43 @@ export async function prepareContextForRequest(
   }
 
   const geminiFiles: PreparedAIContext['geminiFiles'] = [];
+  const geminiInlineFiles: PreparedAIContext['geminiInlineFiles'] = [];
   const textDocs: ContextDocument[] = [];
-  const canUseGeminiFiles =
+  const canUseGeminiPdf =
     settings.provider === 'gemini' && Boolean(settings.gemini.apiKey.trim());
 
+  let inlinePdfBytesUsed = 0;
+
   for (const doc of docs) {
-    if (canUseGeminiFiles && doc.kind === 'pdf' && doc.deliveryMode === 'gemini-file') {
+    if (canUseGeminiPdf && doc.kind === 'pdf' && doc.deliveryMode === 'gemini-file' && doc.pdfBlob) {
+      // Prefer inline_data for PDFs <= 15 MB total: avoids Files API 404/propagation/48h issues
+      if (inlinePdfBytesUsed + doc.pdfBlob.size <= MAX_INLINE_PDF_TOTAL_BYTES) {
+        try {
+          const base64 = await blobToBase64(doc.pdfBlob);
+          geminiInlineFiles.push({
+            base64,
+            mimeType: 'application/pdf',
+            name: doc.name,
+          });
+          inlinePdfBytesUsed += doc.pdfBlob.size;
+          continue;
+        } catch {
+          // Fallback to File API or extracted text
+        }
+      }
+
       try {
-        const ref = await ensureGeminiFileRef(doc, settings.gemini.apiKey.trim());
+        const ref = await ensureGeminiFileRef(
+          doc,
+          settings.gemini.apiKey.trim(),
+          forceReuploadFiles,
+        );
         if (ref) {
           geminiFiles.push({
             uri: ref.uri,
             mimeType: ref.mimeType,
             name: doc.name,
+            docId: doc.id,
           });
           continue;
         }
@@ -229,12 +256,13 @@ export async function prepareContextForRequest(
     viewportHintText,
   );
 
-  if (!textResult.textBlock && geminiFiles.length === 0) {
+  if (!textResult.textBlock && geminiFiles.length === 0 && geminiInlineFiles.length === 0) {
     return null;
   }
 
   return {
     ...textResult,
     geminiFiles,
+    geminiInlineFiles,
   };
 }

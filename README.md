@@ -19,7 +19,7 @@ Lekkie rozszerzenie do przeglądarek opartych na Chromium (Chrome, Brave, Edge, 
 - **Baza wiedzy z wykładów (Kontekst / Przedmioty):**
   - Lokalne parsowanie plików **PDF** (strona po stronie), **PPTX** (slajdy + notatki prelegenta) oraz **TXT / MD** i ręcznych notatek — przechowywane w **IndexedDB** (`unlimitedStorage`).
   - Organizacja w **Zestawy / Przedmioty** z szybkim przełączaniem aktywnego przedmiotu bezpośrednio w Popupie oraz **eksportem / importem** całego zestawu do pliku `.json`.
-  - **Tryb hybrydowy dla skanów i schematów PDF:** opcja przełączenia konkretnego pliku PDF w tryb *Pełny PDF (Gemini File API)* z automatycznym odnawianiem pliku po 48h.
+  - **Tryb hybrydowy dla skanów i schematów PDF:** opcja przełączenia konkretnego pliku PDF w tryb *Pełny PDF (Gemini)* — pliki do 15 MB są wysyłane bezpośrednio jako natywny załącznik `inline_data` (bez wygasania i opóźnień), a większe przez Gemini File API z automatycznym odnawianiem po 48h.
   - **Prefix Caching + BM25:** typowe zestawy są wysyłane jako stały prefiks przed zrzutem ekranu (co uruchamia cache modelu), a po przekroczeniu budżetu tokenów automatyczny ranking **BM25** wybiera najtrafniejsze slajdy na podstawie tekstu widocznego na stronie.
   - **Priorytet wykładów i źródła:** model traktuje wgrane slajdy jako nadrzędne źródło prawdy, zachowując zwięzłą odpowiedź (`B`) oraz wskazując źródłowy plik i numer slajdu/strony w rozwijanym wyjaśnieniu (`Alt + E`).
 - **Pełna konfigurowalność:** Własne skróty klawiszowe (z ochroną polskich znaków `AltGr` oraz pól tekstowych), wybór rogu ekranu, przezroczystości, rozmiaru czcionki, auto-ukrywania, filtra domen (`Allowlist` / `Blocklist`) oraz promptu systemowego.

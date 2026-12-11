@@ -170,7 +170,7 @@ export async function deleteContextDocument(docId: string): Promise<void> {
 
 export async function updateDocumentGeminiFile(
   docId: string,
-  ref: GeminiUploadedFileRef,
+  ref: GeminiUploadedFileRef | undefined,
 ): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(DOCS_STORE, 'readwrite');
@@ -179,7 +179,13 @@ export async function updateDocumentGeminiFile(
     store.get(docId) as IDBRequest<ContextDocument | undefined>,
   );
   if (existing) {
-    store.put({ ...existing, geminiFile: ref });
+    const next = { ...existing };
+    if (ref) {
+      next.geminiFile = ref;
+    } else {
+      delete next.geminiFile;
+    }
+    store.put(next);
   }
   await waitTransaction(tx);
 }
