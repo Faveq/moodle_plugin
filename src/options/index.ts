@@ -92,6 +92,7 @@ function collectFormSettings(): Settings {
     },
     systemPrompt:
       $<HTMLTextAreaElement>('systemPrompt').value.trim() || DEFAULT_SYSTEM_PROMPT,
+    context: structuredClone(DEFAULT_SETTINGS.context),
   };
 }
 

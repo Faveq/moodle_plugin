@@ -58,6 +58,10 @@ export function mergeWithDefaults(partial?: Partial<Settings> | null): Settings 
       ...DEFAULT_SETTINGS.overlay,
       ...(partial.overlay ?? {}),
     },
+    context: {
+      ...DEFAULT_SETTINGS.context,
+      ...(partial.context ?? {}),
+    },
   };
 }
 

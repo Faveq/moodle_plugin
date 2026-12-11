@@ -2,6 +2,7 @@ import type { Settings } from './types';
 
 export const SETTINGS_SCHEMA_VERSION = 2;
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+export const DEFAULT_CONTEXT_TOKEN_BUDGET = 80000;
 
 export const DEFAULT_SYSTEM_PROMPT = `Jesteś precyzyjnym ekspertem rozwiązującym pytania testowe i zadania widoczne na zrzutach ekranu.
 Przeanalizuj dokładnie wszystkie przekazane obrazy (jeśli jest ich kilka, stanowią kolejne części tego samego pytania lub zestawu pytań).
@@ -19,6 +20,12 @@ Zasady dla pola "answer":
 
 Zasady dla pola "explanation":
 - Krótkie, rzeczowe uzasadnienie (1-2 zdania) w języku pytania.`;
+
+export const CONTEXT_PROMPT_ADDENDUM = `Dodatkowe zasady dotyczące dostarczonych materiałów wykładowych (kontekstu):
+- Traktuj dostarczone materiały wykładowe (slajdy, PDF-y, notatki) jako NADRZĘDNE źródło prawdy: jeśli temat, definicja, klasyfikacja lub wzór pojawiają się w materiałach, oprzyj odpowiedź ściśle na nich.
+- Jeśli w materiałach brakuje odpowiedzi na pytanie, użyj swojej wiedzy ogólnej.
+- Pole "answer" nadal musi pozostać maksymalnie zwięzłe (np. "B" lub "A, C"), bez dopisywania źródeł.
+- Na początku pola "explanation" zawsze podaj krótkie źródło w nawiasie kwadratowym, np. "[Wyklad_03.pptx, Slajd 14] ..." lub "[Wyklad_02.pdf, Strona 7] ...", a jeśli odpowiedź pochodzi spoza materiałów, napisz "[Wiedza ogólna] ...".`;
 
 export const DEFAULT_SETTINGS: Settings = {
   schemaVersion: SETTINGS_SCHEMA_VERSION,
@@ -87,5 +94,9 @@ export const DEFAULT_SETTINGS: Settings = {
     fontSize: 12,
     autoHideSeconds: 0,
     loadingIndicator: 'dot',
+  },
+  context: {
+    activeSetId: null,
+    tokenBudget: DEFAULT_CONTEXT_TOKEN_BUDGET,
   },
 };

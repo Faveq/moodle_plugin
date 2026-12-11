@@ -8,6 +8,10 @@ export type DomainFilterMode = 'all' | 'allowlist' | 'blocklist';
 
 export type ImageCaptureFormat = 'png' | 'jpeg';
 
+export type ContextDocumentKind = 'pdf' | 'pptx' | 'text';
+
+export type ContextDeliveryMode = 'text' | 'gemini-file';
+
 export interface ShortcutBinding {
   code: string;
   key: string;
@@ -49,6 +53,11 @@ export interface OverlayConfig {
   loadingIndicator: LoadingIndicatorStyle;
 }
 
+export interface ContextConfig {
+  activeSetId: string | null;
+  tokenBudget: number;
+}
+
 export interface Settings {
   schemaVersion?: number;
   enabled: boolean;
@@ -60,6 +69,68 @@ export interface Settings {
   shortcuts: ShortcutConfig;
   domainFilter: DomainFilterConfig;
   overlay: OverlayConfig;
+  context: ContextConfig;
+}
+
+export interface ContextChunk {
+  index: number;
+  label: string;
+  text: string;
+}
+
+export interface GeminiUploadedFileRef {
+  uri: string;
+  name: string;
+  mimeType: string;
+  expiresAt: number;
+}
+
+export interface ContextSet {
+  id: string;
+  name: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface ContextDocument {
+  id: string;
+  setId: string;
+  name: string;
+  kind: ContextDocumentKind;
+  enabled: boolean;
+  deliveryMode: ContextDeliveryMode;
+  chunks: ContextChunk[];
+  totalChars: number;
+  estimatedTokens: number;
+  isLikelyScan: boolean;
+  createdAt: number;
+  pdfBlob?: Blob;
+  geminiFile?: GeminiUploadedFileRef;
+}
+
+export interface ExportedContextSet {
+  version: 1;
+  exportedAt: number;
+  set: {
+    name: string;
+  };
+  documents: Array<{
+    name: string;
+    kind: ContextDocumentKind;
+    enabled: boolean;
+    deliveryMode: ContextDeliveryMode;
+    chunks: ContextChunk[];
+    isLikelyScan: boolean;
+    pdfBase64?: string;
+  }>;
+}
+
+export interface PreparedAIContext {
+  textBlock: string;
+  geminiFiles: Array<{ uri: string; mimeType: string; name: string }>;
+  usedBm25: boolean;
+  includedChunks: number;
+  totalChunks: number;
 }
 
 export interface ParsedAIResponse {
@@ -117,6 +188,11 @@ export type RuntimeMessage =
     }
   | { type: 'TEST_PROVIDER'; settings: Settings }
   | { type: 'LIST_GEMINI_MODELS'; apiKey: string };
+
+export interface PrepareCaptureResponse {
+  ok: boolean;
+  viewportText?: string;
+}
 
 export interface TabStatusResponse {
   queueCount: number;

@@ -5,7 +5,8 @@
   "description": "Quick visual viewport helper powered by configurable AI vision models.",
   "permissions": [
     "storage",
-    "tabs"
+    "tabs",
+    "unlimitedStorage"
   ],
   "host_permissions": [
     "<all_urls>"
