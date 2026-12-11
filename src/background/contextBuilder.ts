@@ -3,7 +3,7 @@ import { DEFAULT_CONTEXT_TOKEN_BUDGET } from '../shared/defaults';
 import type { ContextDocument, PreparedAIContext, Settings } from '../shared/types';
 import { blobToBase64, ensureGeminiFileRef } from './geminiFiles';
 
-const MAX_INLINE_PDF_TOTAL_BYTES = 15 * 1024 * 1024;
+const MAX_INLINE_PDF_TOTAL_BYTES = 12 * 1024 * 1024;
 
 const STOPWORDS = new Set([
   'the', 'and', 'for', 'that', 'with', 'this', 'from', 'are', 'was', 'were', 'not', 'but',
@@ -209,20 +209,30 @@ export async function prepareContextForRequest(
     settings.provider === 'gemini' && Boolean(settings.gemini.apiKey.trim());
 
   let inlinePdfBytesUsed = 0;
+  const emptyPdfNames: string[] = [];
 
   for (const doc of docs) {
-    if (canUseGeminiPdf && doc.kind === 'pdf' && doc.deliveryMode === 'gemini-file' && doc.pdfBlob) {
-      // Prefer inline_data for PDFs <= 15 MB total: avoids Files API 404/propagation/48h issues
-      if (inlinePdfBytesUsed + doc.pdfBlob.size <= MAX_INLINE_PDF_TOTAL_BYTES) {
+    if (canUseGeminiPdf && doc.kind === 'pdf' && doc.deliveryMode === 'gemini-file') {
+      const hasValidPdfBlob = Boolean(doc.pdfBlob && doc.pdfBlob.size > 0);
+      if (!hasValidPdfBlob) {
+        emptyPdfNames.push(doc.name);
+        textDocs.push(doc);
+        continue;
+      }
+
+      // Prefer inline_data for PDFs <= 12 MB raw (~16 MB base64): avoids Files API 404/propagation/48h issues
+      if (inlinePdfBytesUsed + doc.pdfBlob!.size <= MAX_INLINE_PDF_TOTAL_BYTES) {
         try {
-          const base64 = await blobToBase64(doc.pdfBlob);
-          geminiInlineFiles.push({
-            base64,
-            mimeType: 'application/pdf',
-            name: doc.name,
-          });
-          inlinePdfBytesUsed += doc.pdfBlob.size;
-          continue;
+          const base64 = await blobToBase64(doc.pdfBlob!);
+          if (base64.length > 0) {
+            geminiInlineFiles.push({
+              base64,
+              mimeType: 'application/pdf',
+              name: doc.name,
+            });
+            inlinePdfBytesUsed += doc.pdfBlob!.size;
+            continue;
+          }
         } catch {
           // Fallback to File API or extracted text
         }
@@ -234,7 +244,7 @@ export async function prepareContextForRequest(
           settings.gemini.apiKey.trim(),
           forceReuploadFiles,
         );
-        if (ref) {
+        if (ref && ref.uri) {
           geminiFiles.push({
             uri: ref.uri,
             mimeType: ref.mimeType,
@@ -257,6 +267,11 @@ export async function prepareContextForRequest(
   );
 
   if (!textResult.textBlock && geminiFiles.length === 0 && geminiInlineFiles.length === 0) {
+    if (emptyPdfNames.length > 0) {
+      throw new Error(
+        `Plik PDF „${emptyPdfNames[0]}” ma puste dane binarne. Usuń go i dodaj ponownie w ustawieniach wtyczki.`,
+      );
+    }
     return null;
   }
 

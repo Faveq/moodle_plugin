@@ -61,6 +61,9 @@ export async function uploadPdfToGeminiFiles(
   apiKey: string,
 ): Promise<GeminiUploadedFileRef> {
   const buffer = await blob.arrayBuffer();
+  if (buffer.byteLength === 0) {
+    throw new Error(`Plik PDF (${displayName}) jest pusty.`);
+  }
 
   const startRes = await fetch(GEMINI_UPLOAD_URL, {
     method: 'POST',
@@ -144,7 +147,7 @@ export async function ensureGeminiFileRef(
     return cached;
   }
 
-  if (!doc.pdfBlob) {
+  if (!doc.pdfBlob || doc.pdfBlob.size === 0) {
     return null;
   }
 

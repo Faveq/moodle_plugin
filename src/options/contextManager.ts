@@ -133,12 +133,14 @@ export class ContextManagerUI {
     }
 
     const enabledDocs = this.documents.filter((d) => d.enabled);
+    const isActiveVisualPdf = (d: ContextDocument) =>
+      d.kind === 'pdf' &&
+      d.deliveryMode === 'gemini-file' &&
+      Boolean(d.pdfBlob && d.pdfBlob.size > 0);
     const textTokens = enabledDocs
-      .filter((d) => d.deliveryMode === 'text')
+      .filter((d) => !isActiveVisualPdf(d))
       .reduce((acc, d) => acc + d.estimatedTokens, 0);
-    const visualPdfCount = enabledDocs.filter(
-      (d) => d.kind === 'pdf' && d.deliveryMode === 'gemini-file',
-    ).length;
+    const visualPdfCount = enabledDocs.filter(isActiveVisualPdf).length;
 
     const budget = this.callbacks.getTokenBudget();
     const modeNote =
@@ -209,6 +211,14 @@ export class ContextManagerUI {
         titleLine.appendChild(scanBadge);
       }
 
+      const hasValidPdfBlob = doc.kind === 'pdf' && Boolean(doc.pdfBlob && doc.pdfBlob.size > 0);
+      if (doc.kind === 'pdf' && !hasValidPdfBlob) {
+        const missingPdfBadge = document.createElement('span');
+        missingPdfBadge.className = 'doc-badge warn';
+        missingPdfBadge.textContent = 'Brak danych PDF — wgraj ponownie';
+        titleLine.appendChild(missingPdfBadge);
+      }
+
       const metaLine = document.createElement('div');
       metaLine.className = 'item-desc';
       const unitLabel = doc.kind === 'pptx' ? 'slajdów' : doc.kind === 'pdf' ? 'stron z tekstem' : 'sekcji';
@@ -234,7 +244,7 @@ export class ContextManagerUI {
         const visualOpt = document.createElement('option');
         visualOpt.value = 'gemini-file';
         visualOpt.textContent = 'Pełny PDF (Gemini)';
-        visualOpt.disabled = !doc.pdfBlob;
+        visualOpt.disabled = !hasValidPdfBlob;
 
         modeSelect.append(textOpt, visualOpt);
         modeSelect.value = doc.deliveryMode;

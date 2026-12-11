@@ -150,4 +150,30 @@ describe('context builder (prefix mode & BM25 fallback)', () => {
     expect(openAIBody.messages[0].content).toContain('=== MATERIAŁY ===');
     expect(openAIBody.messages[0].content).toContain('NADRZĘDNE źródło prawdy');
   });
+
+  it('omits empty inline PDF data and empty file URIs from Gemini payload', () => {
+    const shot: CapturedImage = {
+      dataUrl: 'data:image/png;base64,IMGDATA',
+      mimeType: 'image/png',
+      base64: 'IMGDATA',
+      capturedAt: 1,
+    };
+    const context: PreparedAIContext = {
+      textBlock: '',
+      geminiInlineFiles: [{ base64: '', mimeType: 'application/pdf', name: 'empty.pdf' }],
+      geminiFiles: [{ uri: '', mimeType: 'application/pdf', name: 'missing-uri.pdf' }],
+      usedBm25: false,
+      includedChunks: 0,
+      totalChunks: 0,
+    };
+
+    const geminiBody = buildGeminiRequestBody([shot], 'SYS', context);
+    expect(geminiBody.systemInstruction.parts[0].text).toBe('SYS');
+    const parts = geminiBody.contents[0].parts;
+    expect(parts.some((p) => 'inline_data' in p && p.inline_data.mime_type === 'application/pdf')).toBe(
+      false,
+    );
+    expect(parts.some((p) => 'file_data' in p)).toBe(false);
+    expect(parts).toHaveLength(2);
+  });
 });

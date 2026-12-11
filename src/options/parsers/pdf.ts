@@ -17,7 +17,8 @@ export interface ParsedPdfResult {
 }
 
 export async function parsePdfBuffer(buffer: ArrayBuffer): Promise<ParsedPdfResult> {
-  const data = new Uint8Array(buffer);
+  // Clone the buffer because PDF.js transfers `data.buffer` to its Web Worker, detaching the original
+  const data = new Uint8Array(buffer.slice(0));
   const loadingTask = pdfjsLib.getDocument({ data });
   const pdf = await loadingTask.promise;
 

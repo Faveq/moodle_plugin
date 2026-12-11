@@ -31,8 +31,8 @@ export async function parseUploadedFile(file: File): Promise<ParsedContextFileDr
 
   if (lowerName.endsWith('.pdf') || file.type === 'application/pdf') {
     const buffer = await file.arrayBuffer();
-    const pdfResult = await parsePdfBuffer(buffer);
     const pdfBlob = new Blob([buffer], { type: 'application/pdf' });
+    const pdfResult = await parsePdfBuffer(buffer);
 
     return {
       name: file.name,
@@ -132,7 +132,10 @@ export async function serializeContextSetForExport(
   const exportedDocs: ExportedContextSet['documents'] = [];
 
   for (const doc of documents) {
-    const includePdfBinary = doc.kind === 'pdf' && doc.deliveryMode === 'gemini-file' && doc.pdfBlob;
+    const includePdfBinary =
+      doc.kind === 'pdf' &&
+      doc.deliveryMode === 'gemini-file' &&
+      Boolean(doc.pdfBlob && doc.pdfBlob.size > 0);
     exportedDocs.push({
       name: doc.name,
       kind: doc.kind,
