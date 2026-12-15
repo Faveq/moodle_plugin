@@ -192,6 +192,10 @@ export async function prepareContextForRequest(
   viewportHintText?: string,
   forceReuploadFiles = false,
 ): Promise<PreparedAIContext | null> {
+  if (settings.context?.enabled === false) {
+    return null;
+  }
+
   const activeSetId = settings.context?.activeSetId;
   if (!activeSetId) {
     return null;

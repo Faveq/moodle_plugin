@@ -1,6 +1,16 @@
 export type AIProviderType = 'gemini' | 'openai';
 
-export type OverlayPosition = 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
+export type OverlayPosition =
+  | 'bottom-right'
+  | 'bottom-left'
+  | 'top-right'
+  | 'top-left'
+  | 'bottom-center'
+  | 'top-center';
+
+export type OverlayTheme = 'dark' | 'light' | 'ghost' | 'custom';
+
+export type OverlayFontFamily = 'system' | 'mono' | 'serif';
 
 export type LoadingIndicatorStyle = 'dot' | 'text' | 'none';
 
@@ -12,7 +22,10 @@ export type ContextDocumentKind = 'pdf' | 'pptx' | 'text';
 
 export type ContextDeliveryMode = 'text' | 'gemini-file';
 
-export interface ShortcutBinding {
+export type MouseShortcutButton = 1 | 3 | 4;
+
+export interface KeyboardShortcutBinding {
+  kind?: 'keyboard';
   code: string;
   key: string;
   altKey: boolean;
@@ -21,13 +34,27 @@ export interface ShortcutBinding {
   metaKey: boolean;
 }
 
+export interface MouseShortcutBinding {
+  kind: 'mouse';
+  button: MouseShortcutButton;
+  altKey: boolean;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+  metaKey: boolean;
+}
+
+export type ShortcutBinding = KeyboardShortcutBinding | MouseShortcutBinding;
+
+export type ShortcutSlotPair = [ShortcutBinding | null, ShortcutBinding | null];
+
 export interface ShortcutConfig {
-  captureAndSolve: ShortcutBinding;
-  addToQueue: ShortcutBinding;
-  toggleVisibility: ShortcutBinding;
-  toggleExplanation: ShortcutBinding;
-  clearQueue: ShortcutBinding;
-  panicUninstall: ShortcutBinding;
+  captureAndSolve: ShortcutSlotPair;
+  addToQueue: ShortcutSlotPair;
+  toggleVisibility: ShortcutSlotPair;
+  toggleExplanation: ShortcutSlotPair;
+  clearQueue: ShortcutSlotPair;
+  toggleContext: ShortcutSlotPair;
+  panicUninstall: ShortcutSlotPair;
 }
 
 export interface GeminiConfig {
@@ -48,13 +75,29 @@ export interface DomainFilterConfig {
 
 export interface OverlayConfig {
   position: OverlayPosition;
+  offsetX: number;
+  offsetY: number;
   opacity: number;
   fontSize: number;
+  fontFamily: OverlayFontFamily;
   autoHideSeconds: number;
   loadingIndicator: LoadingIndicatorStyle;
+  theme: OverlayTheme;
+  textColor: string;
+  backgroundColor: string;
+  backgroundOpacity: number;
+  showBorder: boolean;
+  compact: boolean;
+  maxWidth: number;
+  maxHeight: number;
+  maxAnswerChars: number;
+  maxExplanationChars: number;
+  showExplanationByDefault: boolean;
+  showExplanationHint: boolean;
 }
 
 export interface ContextConfig {
+  enabled: boolean;
   activeSetId: string | null;
   tokenBudget: number;
 }
@@ -161,12 +204,14 @@ export type ShortcutAction =
   | 'CLEAR_QUEUE'
   | 'TOGGLE_VISIBILITY'
   | 'TOGGLE_EXPLANATION'
+  | 'TOGGLE_CONTEXT'
   | 'PANIC_UNINSTALL';
 
 export type OverlayPayload =
   | { status: 'idle' }
   | { status: 'queued'; queueCount: number }
   | { status: 'cleared' }
+  | { status: 'context-toggled'; enabled: boolean; setName?: string | null }
   | { status: 'loading'; imageCount: number }
   | {
       status: 'answer';

@@ -46,7 +46,45 @@ describe('AI provider request builders and Gemini 3.5 support', () => {
       gemini: { apiKey: 'test-key', model: 'gemini-2.5-flash' },
     });
     expect(migrated.gemini.model).toBe('gemini-3.5-flash-lite');
-    expect(migrated.schemaVersion).toBe(2);
+    expect(migrated.schemaVersion).toBe(3);
+    expect(migrated.context.enabled).toBe(true);
+    expect(migrated.shortcuts.toggleContext[0]).toMatchObject({
+      kind: 'keyboard',
+      code: 'KeyC',
+      altKey: true,
+    });
+  });
+
+  it('migrates legacy v2 single-object shortcuts into 2-slot pairs without losing custom bindings', () => {
+    const legacy = {
+      schemaVersion: 2,
+      shortcuts: {
+        captureAndSolve: {
+          code: 'F8',
+          key: 'F8',
+          altKey: false,
+          ctrlKey: false,
+          shiftKey: false,
+          metaKey: false,
+        },
+      },
+    } as unknown as Parameters<typeof mergeWithDefaults>[0];
+
+    const migrated = mergeWithDefaults(legacy);
+    expect(migrated.shortcuts.captureAndSolve).toEqual([
+      {
+        kind: 'keyboard',
+        code: 'F8',
+        key: 'F8',
+        altKey: false,
+        ctrlKey: false,
+        shiftKey: false,
+        metaKey: false,
+      },
+      null,
+    ]);
+    expect(migrated.shortcuts.toggleVisibility[0]).toMatchObject({ code: 'KeyH', altKey: true });
+    expect(migrated.shortcuts.toggleVisibility[1]).toBeNull();
   });
 
   it('filters out internal thinking parts from Gemini 3.5 responses', () => {

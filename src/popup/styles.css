@@ -225,6 +225,9 @@ button {
   font-weight: 700;
   font-size: 13px;
   word-break: break-word;
+  white-space: pre-wrap;
+  max-height: 110px;
+  overflow-y: auto;
 }
 
 .explanation-box {
@@ -232,6 +235,9 @@ button {
   color: #cbd5e1;
   line-height: 1.4;
   word-break: break-word;
+  white-space: pre-wrap;
+  max-height: 140px;
+  overflow-y: auto;
 }
 
 .shortcuts-panel {
@@ -260,8 +266,15 @@ kbd {
   display: none !important;
 }
 
+.context-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
 .context-select {
-  max-width: 195px;
+  max-width: 162px;
   background: #0f172a;
   color: var(--text);
   border: 1px solid var(--border);
@@ -269,4 +282,31 @@ kbd {
   padding: 3px 6px;
   font-family: inherit;
   font-size: 12px;
+}
+
+.context-select.dimmed {
+  opacity: 0.55;
+}
+
+.btn-ctx-toggle {
+  background: #0f172a;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 3px 7px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-ctx-toggle.active {
+  background: rgba(74, 222, 128, 0.16);
+  color: #4ade80;
+  border-color: rgba(74, 222, 128, 0.45);
+}
+
+.btn-ctx-toggle:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }

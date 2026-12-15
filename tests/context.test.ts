@@ -2,8 +2,10 @@ import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import {
   buildTextContextFromDocuments,
+  prepareContextForRequest,
   tokenizeForSearch,
 } from '../src/background/contextBuilder';
+import { DEFAULT_SETTINGS } from '../src/shared/defaults';
 import { buildGeminiRequestBody } from '../src/background/providers/gemini';
 import { buildOpenAIRequestBody } from '../src/background/providers/openai';
 import { parsePptxBuffer } from '../src/options/parsers/pptx';
@@ -175,5 +177,18 @@ describe('context builder (prefix mode & BM25 fallback)', () => {
     );
     expect(parts.some((p) => 'file_data' in p)).toBe(false);
     expect(parts).toHaveLength(2);
+  });
+
+  it('skips context loading when context.enabled is false even if activeSetId is selected', async () => {
+    const disabledSettings = {
+      ...structuredClone(DEFAULT_SETTINGS),
+      context: {
+        enabled: false,
+        activeSetId: 'set_123',
+        tokenBudget: 80000,
+      },
+    };
+    const result = await prepareContextForRequest(disabledSettings, 'dowolne pytanie');
+    expect(result).toBeNull();
   });
 });

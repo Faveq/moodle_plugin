@@ -90,6 +90,17 @@ h2 {
   user-select: none;
 }
 
+.toggle-pill-sm {
+  padding: 5px 11px;
+  font-size: 12.5px;
+  background: var(--input-bg);
+}
+
+.toggle-pill-sm.off {
+  opacity: 0.7;
+  color: var(--muted);
+}
+
 .field {
   display: flex;
   flex-direction: column;
@@ -112,9 +123,14 @@ h2 {
   grid-template-columns: 1fr 1fr 1fr;
 }
 
+.field-row.four-cols {
+  grid-template-columns: repeat(4, 1fr);
+}
+
 @media (max-width: 680px) {
   .field-row,
-  .field-row.three-cols {
+  .field-row.three-cols,
+  .field-row.four-cols {
     grid-template-columns: 1fr;
   }
 }
@@ -248,33 +264,166 @@ code {
   color: var(--muted);
 }
 
+.shortcut-slots {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.shortcut-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
 .shortcut-btn {
-  min-width: 145px;
+  min-width: 118px;
   background: #1e293b;
   border: 1px solid #334155;
   color: var(--text);
   border-radius: 7px;
-  padding: 7px 12px;
-  font-size: 13px;
+  padding: 7px 10px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   text-align: center;
+  white-space: nowrap;
+}
+
+.shortcut-btn.empty {
+  color: var(--muted);
+  font-weight: 500;
+  border-style: dashed;
 }
 
 .shortcut-btn.recording {
   border-color: var(--accent);
+  border-style: solid;
   color: var(--accent);
   background: rgba(56, 189, 248, 0.1);
 }
 
-.preview-stage {
+.shortcut-clear-btn {
+  width: 24px;
+  height: 30px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--muted);
+  border-radius: 6px;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+
+.shortcut-clear-btn:hover:not(:disabled) {
+  color: var(--danger);
+  border-color: rgba(248, 113, 113, 0.35);
+  background: rgba(248, 113, 113, 0.08);
+}
+
+.shortcut-clear-btn:disabled {
+  opacity: 0.2;
+  cursor: default;
+}
+
+@media (max-width: 720px) {
+  .shortcut-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .shortcut-slots {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+}
+
+.color-input-wrap {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
+  background: var(--input-bg);
+  border: 1px solid #334155;
+  border-radius: 7px;
+  padding: 4px 10px;
+}
+
+.color-input-wrap input[type="color"] {
+  width: 28px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+
+.color-hex {
+  font-size: 12.5px;
+  color: var(--muted);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+
+.overlay-checkboxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-bottom: 14px;
+}
+
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  user-select: none;
+  font-size: 13px;
+  color: #cbd5e1;
+}
+
+.preview-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   background: #0f172a;
   border: 1px dashed #334155;
   border-radius: 8px;
-  padding: 12px 16px;
+  padding: 12px 14px;
+}
+
+.preview-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.preview-mode-btns {
+  display: flex;
+  gap: 6px;
+}
+
+.preview-mode-btn.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(56, 189, 248, 0.12);
+}
+
+.preview-canvas {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  min-height: 76px;
+  padding: 12px;
+  border-radius: 6px;
+  background:
+    linear-gradient(135deg, rgba(148, 163, 184, 0.08) 0%, rgba(15, 23, 42, 0.25) 100%),
+    #1e293b;
+}
+
+.preview-canvas.light-backdrop {
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
 }
 
 .preview-caption {
@@ -283,26 +432,30 @@ code {
 }
 
 .preview-pill {
-  background: rgba(15, 23, 42, 0.86);
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  border-radius: 6px;
-  padding: 4px 8px;
-  color: #f1f5f9;
-  font-weight: 600;
+  line-height: 1.35;
+  word-break: break-word;
+  overflow: hidden;
 }
 
 .preview-ans {
   display: flex;
   align-items: baseline;
   gap: 5px;
+  font-weight: 600;
+  white-space: pre-wrap;
 }
 
 .preview-dot {
   display: inline-block;
+  flex-shrink: 0;
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: rgba(148, 163, 184, 0.65);
+}
+
+.preview-explanation {
+  font-weight: 400;
+  white-space: pre-wrap;
 }
 
 button {

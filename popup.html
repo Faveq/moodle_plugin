@@ -27,7 +27,17 @@
       <section class="panel">
         <div class="row-between">
           <span class="label">Kontekst:</span>
-          <select id="popupContextSetSelect" class="context-select"></select>
+          <div class="context-controls">
+            <select id="popupContextSetSelect" class="context-select"></select>
+            <button
+              type="button"
+              id="popupContextToggleBtn"
+              class="btn-ctx-toggle"
+              title="Aktywuj lub dezaktywuj wysyłanie kontekstu bez utraty wybranego zestawu"
+            >
+              WŁ.
+            </button>
+          </div>
         </div>
         <div class="row-between">
           <span class="label">Bieżąca karta:</span>
@@ -72,6 +82,10 @@
         <div class="shortcut-row">
           <span>Wyjaśnienie</span>
           <kbd id="scExplain"></kbd>
+        </div>
+        <div class="shortcut-row">
+          <span>Przełącz kontekst</span>
+          <kbd id="scContext"></kbd>
         </div>
         <div class="shortcut-row shortcut-row-danger">
           <span>Panic (wypnij wtyczkę)</span>

@@ -3,7 +3,8 @@ import {
   DEFAULT_SETTINGS,
   SETTINGS_SCHEMA_VERSION,
 } from './defaults';
-import type { CapturedImage, LastAnswerRecord, Settings } from './types';
+import { normalizeShortcutPair } from './shortcuts';
+import type { CapturedImage, LastAnswerRecord, Settings, ShortcutConfig } from './types';
 
 export const SETTINGS_STORAGE_KEY = 'settings';
 export const LAST_ANSWER_STORAGE_KEY = 'lastAnswer';
@@ -30,6 +31,38 @@ export function mergeWithDefaults(partial?: Partial<Settings> | null): Settings 
     geminiModel = DEFAULT_GEMINI_MODEL;
   }
 
+  const rawShortcuts = (partial.shortcuts ?? {}) as Record<string, unknown>;
+  const normalizedShortcuts: ShortcutConfig = {
+    captureAndSolve: normalizeShortcutPair(
+      rawShortcuts.captureAndSolve,
+      DEFAULT_SETTINGS.shortcuts.captureAndSolve,
+    ),
+    addToQueue: normalizeShortcutPair(
+      rawShortcuts.addToQueue,
+      DEFAULT_SETTINGS.shortcuts.addToQueue,
+    ),
+    toggleVisibility: normalizeShortcutPair(
+      rawShortcuts.toggleVisibility,
+      DEFAULT_SETTINGS.shortcuts.toggleVisibility,
+    ),
+    toggleExplanation: normalizeShortcutPair(
+      rawShortcuts.toggleExplanation,
+      DEFAULT_SETTINGS.shortcuts.toggleExplanation,
+    ),
+    clearQueue: normalizeShortcutPair(
+      rawShortcuts.clearQueue,
+      DEFAULT_SETTINGS.shortcuts.clearQueue,
+    ),
+    toggleContext: normalizeShortcutPair(
+      rawShortcuts.toggleContext,
+      DEFAULT_SETTINGS.shortcuts.toggleContext,
+    ),
+    panicUninstall: normalizeShortcutPair(
+      rawShortcuts.panicUninstall,
+      DEFAULT_SETTINGS.shortcuts.panicUninstall,
+    ),
+  };
+
   return {
     ...DEFAULT_SETTINGS,
     ...partial,
@@ -43,10 +76,7 @@ export function mergeWithDefaults(partial?: Partial<Settings> | null): Settings 
       ...DEFAULT_SETTINGS.openai,
       ...(partial.openai ?? {}),
     },
-    shortcuts: {
-      ...DEFAULT_SETTINGS.shortcuts,
-      ...(partial.shortcuts ?? {}),
-    },
+    shortcuts: normalizedShortcuts,
     domainFilter: {
       ...DEFAULT_SETTINGS.domainFilter,
       ...(partial.domainFilter ?? {}),
@@ -61,6 +91,10 @@ export function mergeWithDefaults(partial?: Partial<Settings> | null): Settings 
     context: {
       ...DEFAULT_SETTINGS.context,
       ...(partial.context ?? {}),
+      enabled:
+        typeof partial.context?.enabled === 'boolean'
+          ? partial.context.enabled
+          : DEFAULT_SETTINGS.context.enabled,
     },
   };
 }

@@ -1,13 +1,25 @@
 import { DEFAULT_SETTINGS } from '../shared/defaults';
 import { isDomainAllowed } from '../shared/domains';
-import { matchesShortcut, shouldIgnoreShortcutForTarget } from '../shared/shortcuts';
+import {
+  isSupportedMouseButton,
+  matchKeyboardInPair,
+  matchMouseInPair,
+  shouldIgnoreShortcutForTarget,
+} from '../shared/shortcuts';
 import { getSettings, mergeWithDefaults, SETTINGS_STORAGE_KEY } from '../shared/storage';
-import type { RuntimeMessage, Settings, ShortcutAction, ShortcutBinding } from '../shared/types';
+import type {
+  RuntimeMessage,
+  Settings,
+  ShortcutAction,
+  ShortcutBinding,
+  ShortcutSlotPair,
+} from '../shared/types';
 import { DiscreetOverlay } from './overlay';
 
 const isTopFrame = window === window.top;
 let currentSettings: Settings = structuredClone(DEFAULT_SETTINGS);
 const overlay = isTopFrame ? new DiscreetOverlay(currentSettings.overlay) : null;
+const suppressedMouseButtons = new Map<number, number>();
 
 function resolveEffectiveHostname(): string {
   if (window.location.hostname) {
@@ -38,21 +50,37 @@ function isAllowedOnCurrentPage(): boolean {
   return isDomainAllowed(resolveEffectiveHostname(), currentSettings.domainFilter);
 }
 
-function matchConfiguredAction(
+function getActionCandidates(): Array<{ action: ShortcutAction; pair: ShortcutSlotPair }> {
+  const { shortcuts } = currentSettings;
+  return [
+    { action: 'CAPTURE_AND_SOLVE', pair: shortcuts.captureAndSolve },
+    { action: 'CAPTURE_TO_QUEUE', pair: shortcuts.addToQueue },
+    { action: 'TOGGLE_VISIBILITY', pair: shortcuts.toggleVisibility },
+    { action: 'TOGGLE_EXPLANATION', pair: shortcuts.toggleExplanation },
+    { action: 'CLEAR_QUEUE', pair: shortcuts.clearQueue },
+    { action: 'TOGGLE_CONTEXT', pair: shortcuts.toggleContext },
+  ];
+}
+
+function matchConfiguredKeyboardAction(
   event: KeyboardEvent,
 ): { action: ShortcutAction; binding: ShortcutBinding } | null {
-  const { shortcuts } = currentSettings;
-  const candidates: Array<{ action: ShortcutAction; binding: ShortcutBinding }> = [
-    { action: 'CAPTURE_AND_SOLVE', binding: shortcuts.captureAndSolve },
-    { action: 'CAPTURE_TO_QUEUE', binding: shortcuts.addToQueue },
-    { action: 'TOGGLE_VISIBILITY', binding: shortcuts.toggleVisibility },
-    { action: 'TOGGLE_EXPLANATION', binding: shortcuts.toggleExplanation },
-    { action: 'CLEAR_QUEUE', binding: shortcuts.clearQueue },
-  ];
+  for (const candidate of getActionCandidates()) {
+    const binding = matchKeyboardInPair(event, candidate.pair);
+    if (binding) {
+      return { action: candidate.action, binding };
+    }
+  }
+  return null;
+}
 
-  for (const candidate of candidates) {
-    if (matchesShortcut(event, candidate.binding)) {
-      return candidate;
+function matchConfiguredMouseAction(
+  event: MouseEvent,
+): { action: ShortcutAction; binding: ShortcutBinding } | null {
+  for (const candidate of getActionCandidates()) {
+    const binding = matchMouseInPair(event, candidate.pair);
+    if (binding) {
+      return { action: candidate.action, binding };
     }
   }
   return null;
@@ -60,7 +88,45 @@ function matchConfiguredAction(
 
 function detachSelf(): void {
   window.removeEventListener('keydown', onKeyDown, { capture: true });
+  window.removeEventListener('mousedown', onMouseDown, { capture: true });
+  window.removeEventListener('mouseup', onMouseFollowup, { capture: true });
+  window.removeEventListener('auxclick', onMouseFollowup, { capture: true });
+  suppressedMouseButtons.clear();
   overlay?.destroy();
+}
+
+function triggerPanicUninstall(): void {
+  detachSelf();
+  const panicMsg: RuntimeMessage = { type: 'PANIC_UNINSTALL' };
+  void chrome.runtime.sendMessage(panicMsg).catch(() => undefined);
+}
+
+function dispatchMatchedAction(action: ShortcutAction): void {
+  if (isTopFrame && overlay) {
+    if (action === 'TOGGLE_VISIBILITY') {
+      overlay.toggleVisibility();
+      return;
+    }
+    if (action === 'TOGGLE_EXPLANATION') {
+      overlay.toggleExplanation();
+      return;
+    }
+  }
+
+  const message: RuntimeMessage = {
+    type: 'SHORTCUT_ACTION',
+    action,
+  };
+  void chrome.runtime.sendMessage(message).catch((err) => {
+    const errMsg = err instanceof Error ? err.message : '';
+    if (errMsg.includes('context invalidated') || !chrome.runtime?.id) {
+      detachSelf();
+      overlay?.update({
+        status: 'error',
+        message: 'Wtyczka została przeładowana — odśwież kartę (F5).',
+      });
+    }
+  });
 }
 
 function onKeyDown(event: KeyboardEvent): void {
@@ -70,17 +136,11 @@ function onKeyDown(event: KeyboardEvent): void {
     return;
   }
 
-  const panicBinding = currentSettings.shortcuts.panicUninstall;
-  if (
-    panicBinding &&
-    matchesShortcut(event, panicBinding) &&
-    !shouldIgnoreShortcutForTarget(event.target, panicBinding)
-  ) {
+  const panicBinding = matchKeyboardInPair(event, currentSettings.shortcuts.panicUninstall);
+  if (panicBinding && !shouldIgnoreShortcutForTarget(event.target, panicBinding)) {
     event.preventDefault();
     event.stopImmediatePropagation();
-    detachSelf();
-    const panicMsg: RuntimeMessage = { type: 'PANIC_UNINSTALL' };
-    void chrome.runtime.sendMessage(panicMsg).catch(() => undefined);
+    triggerPanicUninstall();
     return;
   }
 
@@ -88,7 +148,7 @@ function onKeyDown(event: KeyboardEvent): void {
     return;
   }
 
-  const matched = matchConfiguredAction(event);
+  const matched = matchConfiguredKeyboardAction(event);
   if (!matched) {
     return;
   }
@@ -99,32 +159,56 @@ function onKeyDown(event: KeyboardEvent): void {
 
   event.preventDefault();
   event.stopImmediatePropagation();
+  dispatchMatchedAction(matched.action);
+}
 
-  if (isTopFrame && overlay) {
-    if (matched.action === 'TOGGLE_VISIBILITY') {
-      overlay.toggleVisibility();
-      return;
-    }
-    if (matched.action === 'TOGGLE_EXPLANATION') {
-      overlay.toggleExplanation();
-      return;
-    }
+function onMouseDown(event: MouseEvent): void {
+  if (!chrome.runtime?.id) {
+    detachSelf();
+    return;
   }
 
-  const message: RuntimeMessage = {
-    type: 'SHORTCUT_ACTION',
-    action: matched.action,
-  };
-  void chrome.runtime.sendMessage(message).catch((err) => {
-    const errMsg = err instanceof Error ? err.message : '';
-    if (errMsg.includes('context invalidated') || !chrome.runtime?.id) {
-      window.removeEventListener('keydown', onKeyDown, { capture: true });
-      overlay?.update({
-        status: 'error',
-        message: 'Wtyczka została przeładowana — odśwież kartę (F5).',
-      });
-    }
-  });
+  if (!isSupportedMouseButton(event.button)) {
+    return;
+  }
+
+  const panicBinding = matchMouseInPair(event, currentSettings.shortcuts.panicUninstall);
+  if (panicBinding) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    suppressedMouseButtons.set(event.button, Date.now());
+    triggerPanicUninstall();
+    return;
+  }
+
+  if (!isAllowedOnCurrentPage()) {
+    return;
+  }
+
+  const matched = matchConfiguredMouseAction(event);
+  if (!matched) {
+    return;
+  }
+
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  suppressedMouseButtons.set(event.button, Date.now());
+  dispatchMatchedAction(matched.action);
+}
+
+function onMouseFollowup(event: MouseEvent): void {
+  const matchedAt = suppressedMouseButtons.get(event.button);
+  if (matchedAt === undefined) {
+    return;
+  }
+
+  if (Date.now() - matchedAt <= 700) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+  if (event.type === 'auxclick' || Date.now() - matchedAt > 700) {
+    suppressedMouseButtons.delete(event.button);
+  }
 }
 
 function extractViewportHintText(): string {
@@ -195,6 +279,9 @@ async function init(): Promise<void> {
   }
 
   window.addEventListener('keydown', onKeyDown, { capture: true });
+  window.addEventListener('mousedown', onMouseDown, { capture: true });
+  window.addEventListener('mouseup', onMouseFollowup, { capture: true });
+  window.addEventListener('auxclick', onMouseFollowup, { capture: true });
   setupMessageListener();
 
   chrome.storage.onChanged.addListener((changes, areaName) => {

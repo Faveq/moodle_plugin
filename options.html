@@ -130,9 +130,15 @@
       </section>
 
       <section class="card">
-        <h2>2. Baza wiedzy / Kontekst (Prezentacje i notatki)</h2>
+        <div class="card-header-row">
+          <h2>2. Baza wiedzy / Kontekst (Prezentacje i notatki)</h2>
+          <label class="toggle-pill toggle-pill-sm" title="Szybkie włączanie i wyłączanie wysyłania kontekstu bez utraty wybranego zestawu">
+            <input type="checkbox" id="contextEnabled" />
+            <span id="contextEnabledLabel">Kontekst aktywny</span>
+          </label>
+        </div>
         <p class="hint">
-          Dodaj wykłady dla przedmiotu (PDF, PPTX, TXT/MD lub własne notatki). Aktywny zestaw jest automatycznie dołączany do zapytań i ma priorytet nad wiedzą ogólną, a w wyjaśnieniu pod <code>Alt + E</code> model wskaże źródłowy slajd.
+          Dodaj wykłady dla przedmiotu (PDF, PPTX, TXT/MD lub własne notatki). Aktywny zestaw jest automatycznie dołączany do zapytań i ma priorytet nad wiedzą ogólną, a w wyjaśnieniu pod <code>Alt + E</code> model wskaże źródłowy slajd. Możesz go szybko wyłączyć przełącznikiem powyżej, w Popup lub skrótem klawiszowym/myszowym.
         </p>
 
         <div class="field-row">
@@ -194,13 +200,13 @@
 
       <section class="card">
         <div class="card-header-row">
-          <h2>3. Skróty klawiszowe</h2>
+          <h2>3. Skróty klawiszowe i myszy</h2>
           <button type="button" id="resetShortcutsBtn" class="btn-ghost">
             Przywróć domyślne
           </button>
         </div>
         <p class="hint">
-          Kliknij pole skrótu i naciśnij wybraną kombinację (np. <code>Alt + Q</code> lub <code>F8</code>). Klawisz <code>Esc</code> anuluje nagrywanie.
+          Każda akcja ma <strong>2 niezależne sloty</strong> (Skrót 1 i Skrót 2). Kliknij wybrany slot i naciśnij kombinację klawiszy (np. <code>Alt + Q</code>, <code>F8</code>) albo przycisk myszy (<code>ŚPM</code>, <code>Mouse4</code>, <code>Mouse5</code> — samodzielnie lub z <code>Alt</code>/<code>Ctrl</code>/<code>Shift</code>). <code>Esc</code> anuluje nagrywanie, a <code>×</code> czyści slot.
         </p>
 
         <div class="shortcuts-grid">
@@ -209,7 +215,16 @@
               <strong>Zrób zrzut i rozwiąż</strong>
               <span class="item-desc">Wysyła aktualny ekran (razem z ewentualną kolejką) do AI</span>
             </div>
-            <button type="button" class="shortcut-btn" data-shortcut="captureAndSolve"></button>
+            <div class="shortcut-slots">
+              <div class="shortcut-slot">
+                <button type="button" class="shortcut-btn" data-shortcut="captureAndSolve" data-slot="0"></button>
+                <button type="button" class="shortcut-clear-btn" data-clear-shortcut="captureAndSolve" data-slot="0" title="Wyczyść skrót">×</button>
+              </div>
+              <div class="shortcut-slot">
+                <button type="button" class="shortcut-btn" data-shortcut="captureAndSolve" data-slot="1"></button>
+                <button type="button" class="shortcut-clear-btn" data-clear-shortcut="captureAndSolve" data-slot="1" title="Wyczyść skrót">×</button>
+              </div>
+            </div>
           </div>
 
           <div class="shortcut-item">
@@ -217,23 +232,50 @@
               <strong>Dodaj zrzut do kolejki</strong>
               <span class="item-desc">Dla długich pytań wymagających przewinięcia strony</span>
             </div>
-            <button type="button" class="shortcut-btn" data-shortcut="addToQueue"></button>
+            <div class="shortcut-slots">
+              <div class="shortcut-slot">
+                <button type="button" class="shortcut-btn" data-shortcut="addToQueue" data-slot="0"></button>
+                <button type="button" class="shortcut-clear-btn" data-clear-shortcut="addToQueue" data-slot="0" title="Wyczyść skrót">×</button>
+              </div>
+              <div class="shortcut-slot">
+                <button type="button" class="shortcut-btn" data-shortcut="addToQueue" data-slot="1"></button>
+                <button type="button" class="shortcut-clear-btn" data-clear-shortcut="addToQueue" data-slot="1" title="Wyczyść skrót">×</button>
+              </div>
+            </div>
           </div>
 
           <div class="shortcut-item">
             <div>
               <strong>Ukryj / pokaż odpowiedź</strong>
-              <span class="item-desc">Natychmiastowo usuwa lub przywraca overlay z DOM</span>
+              <span class="item-desc">Natychmiastowo usuwa lub przywraca overlay z DOM (podlega pod auto-ukrywanie)</span>
             </div>
-            <button type="button" class="shortcut-btn" data-shortcut="toggleVisibility"></button>
+            <div class="shortcut-slots">
+              <div class="shortcut-slot">
+                <button type="button" class="shortcut-btn" data-shortcut="toggleVisibility" data-slot="0"></button>
+                <button type="button" class="shortcut-clear-btn" data-clear-shortcut="toggleVisibility" data-slot="0" title="Wyczyść skrót">×</button>
+              </div>
+              <div class="shortcut-slot">
+                <button type="button" class="shortcut-btn" data-shortcut="toggleVisibility" data-slot="1"></button>
+                <button type="button" class="shortcut-clear-btn" data-clear-shortcut="toggleVisibility" data-slot="1" title="Wyczyść skrót">×</button>
+              </div>
+            </div>
           </div>
 
           <div class="shortcut-item">
             <div>
               <strong>Rozwiń / zwiń wyjaśnienie</strong>
-              <span class="item-desc">Przełącza podgląd krótkiego uzasadnienia odpowiedzi</span>
+              <span class="item-desc">Przełącza podgląd uzasadnienia (oraz ewentualny nadmiar długiej odpowiedzi)</span>
             </div>
-            <button type="button" class="shortcut-btn" data-shortcut="toggleExplanation"></button>
+            <div class="shortcut-slots">
+              <div class="shortcut-slot">
+                <button type="button" class="shortcut-btn" data-shortcut="toggleExplanation" data-slot="0"></button>
+                <button type="button" class="shortcut-clear-btn" data-clear-shortcut="toggleExplanation" data-slot="0" title="Wyczyść skrót">×</button>
+              </div>
+              <div class="shortcut-slot">
+                <button type="button" class="shortcut-btn" data-shortcut="toggleExplanation" data-slot="1"></button>
+                <button type="button" class="shortcut-clear-btn" data-clear-shortcut="toggleExplanation" data-slot="1" title="Wyczyść skrót">×</button>
+              </div>
+            </div>
           </div>
 
           <div class="shortcut-item">
@@ -241,7 +283,33 @@
               <strong>Wyczyść kolejkę zrzutów</strong>
               <span class="item-desc">Anuluje zebrane wcześniej zrzuty na aktywnej karcie</span>
             </div>
-            <button type="button" class="shortcut-btn" data-shortcut="clearQueue"></button>
+            <div class="shortcut-slots">
+              <div class="shortcut-slot">
+                <button type="button" class="shortcut-btn" data-shortcut="clearQueue" data-slot="0"></button>
+                <button type="button" class="shortcut-clear-btn" data-clear-shortcut="clearQueue" data-slot="0" title="Wyczyść skrót">×</button>
+              </div>
+              <div class="shortcut-slot">
+                <button type="button" class="shortcut-btn" data-shortcut="clearQueue" data-slot="1"></button>
+                <button type="button" class="shortcut-clear-btn" data-clear-shortcut="clearQueue" data-slot="1" title="Wyczyść skrót">×</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="shortcut-item">
+            <div>
+              <strong>Aktywuj / dezaktywuj kontekst</strong>
+              <span class="item-desc">Przełącza wysyłanie aktywnego zestawu materiałów bez jego usuwania</span>
+            </div>
+            <div class="shortcut-slots">
+              <div class="shortcut-slot">
+                <button type="button" class="shortcut-btn" data-shortcut="toggleContext" data-slot="0"></button>
+                <button type="button" class="shortcut-clear-btn" data-clear-shortcut="toggleContext" data-slot="0" title="Wyczyść skrót">×</button>
+              </div>
+              <div class="shortcut-slot">
+                <button type="button" class="shortcut-btn" data-shortcut="toggleContext" data-slot="1"></button>
+                <button type="button" class="shortcut-clear-btn" data-clear-shortcut="toggleContext" data-slot="1" title="Wyczyść skrót">×</button>
+              </div>
+            </div>
           </div>
 
           <div class="shortcut-item shortcut-item-danger">
@@ -249,13 +317,22 @@
               <strong>Panic — wypnij wtyczkę z przeglądarki</strong>
               <span class="item-desc">Natychmiast usuwa overlay ze wszystkich kart i odinstalowuje rozszerzenie bez potwierdzenia</span>
             </div>
-            <button type="button" class="shortcut-btn" data-shortcut="panicUninstall"></button>
+            <div class="shortcut-slots">
+              <div class="shortcut-slot">
+                <button type="button" class="shortcut-btn" data-shortcut="panicUninstall" data-slot="0"></button>
+                <button type="button" class="shortcut-clear-btn" data-clear-shortcut="panicUninstall" data-slot="0" title="Wyczyść skrót">×</button>
+              </div>
+              <div class="shortcut-slot">
+                <button type="button" class="shortcut-btn" data-shortcut="panicUninstall" data-slot="1"></button>
+                <button type="button" class="shortcut-clear-btn" data-clear-shortcut="panicUninstall" data-slot="1" title="Wyczyść skrót">×</button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
       <section class="card">
-        <h2>4. Dyskretny overlay</h2>
+        <h2>4. Dyskretny overlay i zabezpieczenie przed długimi odpowiedziami</h2>
 
         <div class="field-row">
           <div class="field">
@@ -263,8 +340,10 @@
             <select id="overlayPosition">
               <option value="bottom-right">Prawy dolny róg</option>
               <option value="bottom-left">Lewy dolny róg</option>
+              <option value="bottom-center">Dół — środek</option>
               <option value="top-right">Prawy górny róg</option>
               <option value="top-left">Lewy górny róg</option>
+              <option value="top-center">Góra — środek</option>
             </select>
           </div>
 
@@ -275,6 +354,52 @@
               <option value="text">Minimalny tekst (···)</option>
               <option value="none">Brak (całkowicie niewidoczny do czasu odpowiedzi)</option>
             </select>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="overlayTheme">Styl / motyw odpowiedzi</label>
+            <select id="overlayTheme">
+              <option value="dark">Ciemny dymek (domyślny)</option>
+              <option value="light">Jasny dymek (na jasne strony)</option>
+              <option value="ghost">Sam tekst bez tła i ramki (ultra dyskretny)</option>
+              <option value="custom">Własne kolory</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="overlayFontFamily">Czcionka</label>
+            <select id="overlayFontFamily">
+              <option value="system">Systemowa (sans-serif)</option>
+              <option value="mono">Monospace (kod / liczby)</option>
+              <option value="serif">Szeryfowa (serif)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="customColorsRow" class="field-row three-cols hidden">
+          <div id="textColorField" class="field">
+            <label for="overlayTextColor">Kolor tekstu</label>
+            <div class="color-input-wrap">
+              <input type="color" id="overlayTextColor" value="#f1f5f9" />
+              <span id="overlayTextColorHex" class="color-hex">#f1f5f9</span>
+            </div>
+          </div>
+
+          <div id="bgColorField" class="field">
+            <label for="overlayBgColor">Kolor tła</label>
+            <div class="color-input-wrap">
+              <input type="color" id="overlayBgColor" value="#0f172a" />
+              <span id="overlayBgColorHex" class="color-hex">#0f172a</span>
+            </div>
+          </div>
+
+          <div id="bgOpacityField" class="field">
+            <label for="overlayBgOpacity">
+              Krycie tła: <strong id="bgOpacityValue">86%</strong>
+            </label>
+            <input type="range" id="overlayBgOpacity" min="0" max="1" step="0.05" />
           </div>
         </div>
 
@@ -290,22 +415,85 @@
             <label for="overlayFontSize">
               Rozmiar tekstu: <strong id="fontSizeValue">12 px</strong>
             </label>
-            <input type="range" id="overlayFontSize" min="10" max="18" step="1" />
+            <input type="range" id="overlayFontSize" min="9" max="20" step="1" />
           </div>
 
           <div class="field">
-            <label for="autoHideSeconds">Auto-ukrywanie (sekundy, 0 = wył.)</label>
+            <label for="autoHideSeconds">Auto-ukrywanie (sek., 0 = wył.; działa też po Alt+H/E)</label>
             <input type="number" id="autoHideSeconds" min="0" max="300" step="1" />
           </div>
         </div>
 
+        <div class="field-row four-cols">
+          <div class="field">
+            <label for="overlayMaxWidth">Maks. szerokość (px)</label>
+            <input type="number" id="overlayMaxWidth" min="120" max="700" step="10" />
+          </div>
+
+          <div class="field">
+            <label for="overlayMaxHeight">Maks. wysokość (px)</label>
+            <input type="number" id="overlayMaxHeight" min="40" max="400" step="10" />
+          </div>
+
+          <div class="field">
+            <label for="overlayOffsetX">Margines X (px)</label>
+            <input type="number" id="overlayOffsetX" min="0" max="200" step="2" />
+          </div>
+
+          <div class="field">
+            <label for="overlayOffsetY">Margines Y (px)</label>
+            <input type="number" id="overlayOffsetY" min="0" max="200" step="2" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="overlayMaxAnswerChars">Limit znaków odpowiedzi (0 = bez limitu, nadmiar trafia do wyjaśnienia)</label>
+            <input type="number" id="overlayMaxAnswerChars" min="0" max="1000" step="10" />
+          </div>
+
+          <div class="field">
+            <label for="overlayMaxExplanationChars">Limit znaków wyjaśnienia w overlayu (0 = bez limitu; pełny tekst w Popup)</label>
+            <input type="number" id="overlayMaxExplanationChars" min="0" max="2000" step="20" />
+          </div>
+        </div>
+
+        <div class="overlay-checkboxes">
+          <label class="checkbox-label">
+            <input type="checkbox" id="overlayShowBorder" />
+            <span>Pokaż obramowanie</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="overlayCompact" />
+            <span>Tryb kompaktowy</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="overlayShowExplanationByDefault" />
+            <span>Domyślnie rozwijaj wyjaśnienie</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="overlayShowExplanationHint" />
+            <span>Pokaż kropkę podpowiedzi wyjaśnienia</span>
+          </label>
+        </div>
+
         <div class="preview-stage">
-          <span class="preview-caption">Podgląd wyglądu odpowiedzi:</span>
-          <div id="overlayPreviewPill" class="preview-pill">
-            <div class="preview-ans">
-              <span>B, D</span>
-              <span class="preview-dot"></span>
+          <div class="preview-header">
+            <span class="preview-caption">Podgląd wyglądu odpowiedzi:</span>
+            <div class="preview-mode-btns">
+              <button type="button" class="chip preview-mode-btn active" data-preview-mode="short">
+                Krótka
+              </button>
+              <button type="button" class="chip preview-mode-btn" data-preview-mode="long">
+                Długa (test limitu)
+              </button>
+              <button type="button" class="chip preview-mode-btn" data-preview-mode="explained">
+                Z wyjaśnieniem
+              </button>
             </div>
+          </div>
+          <div id="overlayPreviewCanvas" class="preview-canvas">
+            <div id="overlayPreviewPill" class="preview-pill"></div>
           </div>
         </div>
       </section>

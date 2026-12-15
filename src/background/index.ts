@@ -1,9 +1,11 @@
+import { listContextSets } from '../shared/contextDb';
 import {
   clearTabQueue,
   getLastAnswer,
   getSettings,
   getTabQueue,
   saveLastAnswer,
+  saveSettings,
   setTabQueue,
 } from '../shared/storage';
 import type {
@@ -231,6 +233,46 @@ async function handlePanicUninstall(): Promise<void> {
   }
 }
 
+async function handleToggleContext(tabId: number): Promise<void> {
+  const settings = await getSettings();
+  if (!settings.enabled) {
+    return;
+  }
+
+  const activeSetId = settings.context.activeSetId;
+  if (!activeSetId) {
+    await sendOverlayUpdate(tabId, {
+      status: 'context-toggled',
+      enabled: false,
+      setName: null,
+    });
+    return;
+  }
+
+  const nextEnabled = !settings.context.enabled;
+  await saveSettings({
+    ...settings,
+    context: {
+      ...settings.context,
+      enabled: nextEnabled,
+    },
+  });
+
+  let setName: string | null = null;
+  try {
+    const sets = await listContextSets();
+    setName = sets.find((s) => s.id === activeSetId)?.name ?? null;
+  } catch {
+    setName = null;
+  }
+
+  await sendOverlayUpdate(tabId, {
+    status: 'context-toggled',
+    enabled: nextEnabled,
+    setName,
+  });
+}
+
 async function handleShortcutAction(
   action: ShortcutAction,
   tabId: number,
@@ -253,6 +295,9 @@ async function handleShortcutAction(
         type: 'OVERLAY_COMMAND',
         command: action,
       });
+      break;
+    case 'TOGGLE_CONTEXT':
+      await handleToggleContext(tabId);
       break;
     case 'PANIC_UNINSTALL':
       await handlePanicUninstall();

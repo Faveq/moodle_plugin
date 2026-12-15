@@ -1,6 +1,6 @@
 import { listContextSets, listDocumentsInSet } from '../shared/contextDb';
 import { isDomainAllowed } from '../shared/domains';
-import { formatShortcut } from '../shared/shortcuts';
+import { formatShortcutPair } from '../shared/shortcuts';
 import { getSettings, saveSettings } from '../shared/storage';
 import type { RuntimeMessage, Settings, TabStatusResponse } from '../shared/types';
 
@@ -54,14 +54,26 @@ async function init(): Promise<void> {
   const keyOk = hasConfiguredApiKey(settings);
   $<HTMLElement>('apiWarning').classList.toggle('hidden', keyOk);
 
-  $<HTMLElement>('scSolve').textContent = formatShortcut(settings.shortcuts.captureAndSolve);
-  $<HTMLElement>('scQueue').textContent = formatShortcut(settings.shortcuts.addToQueue);
-  $<HTMLElement>('scHide').textContent = formatShortcut(settings.shortcuts.toggleVisibility);
-  $<HTMLElement>('scExplain').textContent = formatShortcut(settings.shortcuts.toggleExplanation);
-  $<HTMLElement>('scPanic').textContent = formatShortcut(settings.shortcuts.panicUninstall);
+  $<HTMLElement>('scSolve').textContent = formatShortcutPair(settings.shortcuts.captureAndSolve);
+  $<HTMLElement>('scQueue').textContent = formatShortcutPair(settings.shortcuts.addToQueue);
+  $<HTMLElement>('scHide').textContent = formatShortcutPair(settings.shortcuts.toggleVisibility);
+  $<HTMLElement>('scExplain').textContent = formatShortcutPair(settings.shortcuts.toggleExplanation);
+  $<HTMLElement>('scContext').textContent = formatShortcutPair(settings.shortcuts.toggleContext);
+  $<HTMLElement>('scPanic').textContent = formatShortcutPair(settings.shortcuts.panicUninstall);
 
-  // Populate quick context-set switcher from IndexedDB
+  // Populate quick context-set switcher + active toggle button
   const contextSelect = $<HTMLSelectElement>('popupContextSetSelect');
+  const contextToggleBtn = $<HTMLButtonElement>('popupContextToggleBtn');
+
+  const syncContextToggleUi = () => {
+    const hasSet = Boolean(settings.context.activeSetId);
+    const isActive = hasSet && settings.context.enabled;
+    contextToggleBtn.disabled = !hasSet;
+    contextToggleBtn.classList.toggle('active', isActive);
+    contextToggleBtn.textContent = isActive ? 'WŁ.' : 'WYŁ.';
+    contextSelect.classList.toggle('dimmed', hasSet && !settings.context.enabled);
+  };
+
   try {
     const sets = await listContextSets();
     contextSelect.replaceChildren();
@@ -81,20 +93,47 @@ async function init(): Promise<void> {
     }
 
     const activeExists = sets.some((s) => s.id === settings.context.activeSetId);
-    contextSelect.value = activeExists && settings.context.activeSetId ? settings.context.activeSetId : '';
-
-    contextSelect.addEventListener('change', async () => {
+    if (!activeExists && settings.context.activeSetId) {
       settings = {
         ...settings,
         context: {
           ...settings.context,
-          activeSetId: contextSelect.value || null,
+          activeSetId: null,
         },
       };
+    }
+    contextSelect.value = activeExists && settings.context.activeSetId ? settings.context.activeSetId : '';
+    syncContextToggleUi();
+
+    contextSelect.addEventListener('change', async () => {
+      const nextSetId = contextSelect.value || null;
+      settings = {
+        ...settings,
+        context: {
+          ...settings.context,
+          activeSetId: nextSetId,
+          enabled: nextSetId ? true : settings.context.enabled,
+        },
+      };
+      syncContextToggleUi();
+      await saveSettings(settings);
+    });
+
+    contextToggleBtn.addEventListener('click', async () => {
+      if (!settings.context.activeSetId) return;
+      settings = {
+        ...settings,
+        context: {
+          ...settings.context,
+          enabled: !settings.context.enabled,
+        },
+      };
+      syncContextToggleUi();
       await saveSettings(settings);
     });
   } catch {
     contextSelect.disabled = true;
+    contextToggleBtn.disabled = true;
   }
 
   const { hostname, restricted } = extractTabHostname(activeTab?.url);
