@@ -152,7 +152,6 @@ export const DEFAULT_SETTINGS: Settings = {
     maxAnswerChars: 120,
     maxExplanationChars: 280,
     showExplanationByDefault: false,
-    showExplanationHint: true,
   },
   context: {
     enabled: true,

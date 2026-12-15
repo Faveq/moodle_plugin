@@ -445,14 +445,6 @@ code {
   white-space: pre-wrap;
 }
 
-.preview-dot {
-  display: inline-block;
-  flex-shrink: 0;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-}
-
 .preview-explanation {
   font-weight: 400;
   white-space: pre-wrap;

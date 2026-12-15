@@ -122,7 +122,6 @@ function readOverlayConfigFromForm(): OverlayConfig {
     showBorder: $<HTMLInputElement>('overlayShowBorder').checked,
     compact: $<HTMLInputElement>('overlayCompact').checked,
     showExplanationByDefault: $<HTMLInputElement>('overlayShowExplanationByDefault').checked,
-    showExplanationHint: $<HTMLInputElement>('overlayShowExplanationHint').checked,
   };
 }
 
@@ -182,13 +181,6 @@ function updateOverlayPreview(): void {
   const ansSpan = document.createElement('span');
   ansSpan.textContent = formatted.answer;
   row.appendChild(ansSpan);
-
-  if (cfg.showExplanationHint && formatted.explanation && !showExplanation) {
-    const dot = document.createElement('span');
-    dot.className = 'preview-dot';
-    dot.style.background = visuals.hintDotColor;
-    row.appendChild(dot);
-  }
   pill.appendChild(row);
 
   if (showExplanation && formatted.explanation) {
@@ -306,7 +298,6 @@ function populateForm(settings: Settings): void {
   $<HTMLInputElement>('overlayCompact').checked = settings.overlay.compact;
   $<HTMLInputElement>('overlayShowExplanationByDefault').checked =
     settings.overlay.showExplanationByDefault;
-  $<HTMLInputElement>('overlayShowExplanationHint').checked = settings.overlay.showExplanationHint;
 
   $<HTMLSelectElement>('domainMode').value = settings.domainFilter.mode;
   $<HTMLTextAreaElement>('domainList').value = settings.domainFilter.domains.join('\n');
@@ -443,7 +434,6 @@ function setupEvents(): void {
     'overlayShowBorder',
     'overlayCompact',
     'overlayShowExplanationByDefault',
-    'overlayShowExplanationHint',
   ];
   for (const id of overlayPreviewInputIds) {
     const el = $<HTMLElement>(id);

@@ -314,15 +314,6 @@ export class DiscreetOverlay {
         letter-spacing: 0.01em;
         white-space: pre-wrap;
       }
-      .hint-dot {
-        display: inline-block;
-        flex-shrink: 0;
-        width: 4px;
-        height: 4px;
-        border-radius: 50%;
-        background: ${visuals.hintDotColor};
-        vertical-align: middle;
-      }
       .explanation {
         margin-top: ${this.config.compact ? '2px' : '4px'};
         padding-top: ${this.config.compact ? '2px' : '4px'};
@@ -400,12 +391,6 @@ export class DiscreetOverlay {
       const ansText = document.createElement('span');
       ansText.textContent = formatted.answer;
       row.appendChild(ansText);
-
-      if (this.config.showExplanationHint && formatted.explanation && !this.explanationExpanded) {
-        const hintDot = document.createElement('span');
-        hintDot.className = 'hint-dot';
-        row.appendChild(hintDot);
-      }
       pill.appendChild(row);
 
       if (formatted.explanation && this.explanationExpanded) {

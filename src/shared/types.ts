@@ -93,7 +93,6 @@ export interface OverlayConfig {
   maxAnswerChars: number;
   maxExplanationChars: number;
   showExplanationByDefault: boolean;
-  showExplanationHint: boolean;
 }
 
 export interface ContextConfig {
