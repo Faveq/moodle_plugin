@@ -46,6 +46,11 @@ export class DiscreetOverlay {
       return;
     }
 
+    if (payload.status === 'error' && this.config.errorIndicator === 'none') {
+      this.hideTransientToast();
+      return;
+    }
+
     if (payload.status === 'answer') {
       this.lastAnswerPayload = payload;
       this.explanationExpanded = Boolean(this.config.showExplanationByDefault);
@@ -181,10 +186,10 @@ export class DiscreetOverlay {
     }
 
     if (payload.status === 'error') {
+      const durationMs = this.config.errorIndicator === 'text' ? 5000 : 1000;
       this.autoHideTimer = window.setTimeout(() => {
-        this.visible = false;
-        this.unmount();
-      }, 5000);
+        this.hideTransientToast();
+      }, durationMs);
       return;
     }
 
@@ -306,6 +311,12 @@ export class DiscreetOverlay {
         background: ${visuals.hintDotColor};
         animation: pulse 1.1s ease-in-out infinite;
       }
+      .error-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: rgba(248, 113, 113, 0.72);
+      }
       .answer-row {
         display: flex;
         align-items: baseline;
@@ -371,10 +382,16 @@ export class DiscreetOverlay {
       }
       wrap.appendChild(pill);
     } else if (payload.status === 'error') {
-      const pill = document.createElement('div');
-      pill.className = 'pill error';
-      pill.textContent = truncateErrorForOverlay(payload.message);
-      wrap.appendChild(pill);
+      if (this.config.errorIndicator === 'text') {
+        const pill = document.createElement('div');
+        pill.className = 'pill error';
+        pill.textContent = truncateErrorForOverlay(payload.message);
+        wrap.appendChild(pill);
+      } else {
+        const dot = document.createElement('div');
+        dot.className = 'error-dot';
+        wrap.appendChild(dot);
+      }
     } else if (payload.status === 'answer') {
       const formatted = formatAnswerForOverlay(
         payload.answer,

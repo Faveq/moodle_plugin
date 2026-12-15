@@ -201,4 +201,54 @@ describe('DiscreetOverlay auto-hide on Alt+H / Alt+E and transient context toast
     expect(rootEl.children).toHaveLength(1);
     expect(collectText(rootEl.children[0].shadow?.children.slice(1) ?? [])).toBe('C');
   });
+
+  it('hides API error text by default, showing only a subtle red dot for 1s, and supports none/text modes', () => {
+    const dotOverlay = new DiscreetOverlay({
+      ...structuredClone(DEFAULT_SETTINGS.overlay),
+      errorIndicator: 'dot',
+    });
+
+    dotOverlay.update({
+      status: 'answer',
+      answer: 'A',
+      explanation: '',
+      imageCount: 1,
+      timestamp: Date.now(),
+    });
+    dotOverlay.toggleVisibility();
+    expect(rootEl.children).toHaveLength(0);
+
+    dotOverlay.update({ status: 'error', message: 'HTTP 429 Quota exceeded details...' });
+    expect(rootEl.children).toHaveLength(1);
+    const wrap = rootEl.children[0].shadow?.children[1];
+    expect(wrap?.children[0]?.className).toBe('error-dot');
+    expect(collectText(wrap?.children ?? [])).toBe('');
+
+    vi.advanceTimersByTime(999);
+    expect(rootEl.children).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(rootEl.children).toHaveLength(0);
+
+    // Alt+H still restores the previous answer, never the error
+    dotOverlay.toggleVisibility();
+    expect(collectText(rootEl.children[0].shadow?.children.slice(1) ?? [])).toBe('A');
+    dotOverlay.destroy();
+
+    const noneOverlay = new DiscreetOverlay({
+      ...structuredClone(DEFAULT_SETTINGS.overlay),
+      errorIndicator: 'none',
+    });
+    noneOverlay.update({ status: 'error', message: 'Secret API error' });
+    expect(rootEl.children).toHaveLength(0);
+
+    const textOverlay = new DiscreetOverlay({
+      ...structuredClone(DEFAULT_SETTINGS.overlay),
+      errorIndicator: 'text',
+    });
+    textOverlay.update({ status: 'error', message: 'Diagnostyczny błąd API' });
+    expect(rootEl.children).toHaveLength(1);
+    expect(collectText(rootEl.children[0].shadow?.children.slice(1) ?? [])).toContain(
+      'Diagnostyczny błąd API',
+    );
+  });
 });

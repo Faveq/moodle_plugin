@@ -14,6 +14,8 @@ export type OverlayFontFamily = 'system' | 'mono' | 'serif';
 
 export type LoadingIndicatorStyle = 'dot' | 'text' | 'none';
 
+export type ErrorIndicatorStyle = 'dot' | 'none' | 'text';
+
 export type DomainFilterMode = 'all' | 'allowlist' | 'blocklist';
 
 export type ImageCaptureFormat = 'png' | 'jpeg';
@@ -82,6 +84,7 @@ export interface OverlayConfig {
   fontFamily: OverlayFontFamily;
   autoHideSeconds: number;
   loadingIndicator: LoadingIndicatorStyle;
+  errorIndicator: ErrorIndicatorStyle;
   theme: OverlayTheme;
   textColor: string;
   backgroundColor: string;

@@ -334,7 +334,7 @@
       <section class="card">
         <h2>4. Dyskretny overlay i zabezpieczenie przed długimi odpowiedziami</h2>
 
-        <div class="field-row">
+        <div class="field-row three-cols">
           <div class="field">
             <label for="overlayPosition">Pozycja na ekranie</label>
             <select id="overlayPosition">
@@ -352,7 +352,16 @@
             <select id="loadingIndicator">
               <option value="dot">Subtelna pulsująca kropka (7px)</option>
               <option value="text">Minimalny tekst (···)</option>
-              <option value="none">Brak (całkowicie niewidoczny do czasu odpowiedzi)</option>
+              <option value="none">Brak (niewidoczny do czasu odpowiedzi)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="errorIndicator">Wskaźnik błędu (np. API)</label>
+            <select id="errorIndicator">
+              <option value="dot">Jasnoczerwona kropka (1 s) — domyślne</option>
+              <option value="none">Brak (całkowicie ukryty)</option>
+              <option value="text">Krótki tekst (diagnostyka)</option>
             </select>
           </div>
         </div>

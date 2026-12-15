@@ -141,6 +141,7 @@ export const DEFAULT_SETTINGS: Settings = {
     fontFamily: 'system',
     autoHideSeconds: 0,
     loadingIndicator: 'dot',
+    errorIndicator: 'dot',
     theme: 'dark',
     textColor: '#f1f5f9',
     backgroundColor: '#0f172a',

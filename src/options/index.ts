@@ -26,6 +26,7 @@ import {
 import type {
   AIProviderType,
   DomainFilterMode,
+  ErrorIndicatorStyle,
   ImageCaptureFormat,
   LoadingIndicatorStyle,
   OverlayConfig,
@@ -102,6 +103,7 @@ function readOverlayConfigFromForm(): OverlayConfig {
   return {
     position: $<HTMLSelectElement>('overlayPosition').value as OverlayPosition,
     loadingIndicator: $<HTMLSelectElement>('loadingIndicator').value as LoadingIndicatorStyle,
+    errorIndicator: $<HTMLSelectElement>('errorIndicator').value as ErrorIndicatorStyle,
     theme: $<HTMLSelectElement>('overlayTheme').value as OverlayTheme,
     fontFamily: $<HTMLSelectElement>('overlayFontFamily').value as OverlayFontFamily,
     textColor: $<HTMLInputElement>('overlayTextColor').value || '#f1f5f9',
@@ -278,6 +280,7 @@ function populateForm(settings: Settings): void {
 
   $<HTMLSelectElement>('overlayPosition').value = settings.overlay.position;
   $<HTMLSelectElement>('loadingIndicator').value = settings.overlay.loadingIndicator;
+  $<HTMLSelectElement>('errorIndicator').value = settings.overlay.errorIndicator;
   $<HTMLSelectElement>('overlayTheme').value = settings.overlay.theme;
   $<HTMLSelectElement>('overlayFontFamily').value = settings.overlay.fontFamily;
   $<HTMLInputElement>('overlayTextColor').value = settings.overlay.textColor;
