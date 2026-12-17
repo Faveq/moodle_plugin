@@ -7,6 +7,7 @@ import {
   buildOpenAIRequestBody,
   resolveChatCompletionsUrl,
 } from '../src/background/providers/openai';
+import { DEFAULT_SYSTEM_PROMPT } from '../src/shared/defaults';
 import { mergeWithDefaults, normalizeGeminiModel } from '../src/shared/storage';
 import type { CapturedImage } from '../src/shared/types';
 
@@ -46,13 +47,27 @@ describe('AI provider request builders and Gemini 3.5 support', () => {
       gemini: { apiKey: 'test-key', model: 'gemini-2.5-flash' },
     });
     expect(migrated.gemini.model).toBe('gemini-3.5-flash-lite');
-    expect(migrated.schemaVersion).toBe(3);
+    expect(migrated.schemaVersion).toBe(4);
     expect(migrated.context.enabled).toBe(true);
     expect(migrated.shortcuts.toggleContext[0]).toMatchObject({
       kind: 'keyboard',
       code: 'KeyC',
       altKey: true,
     });
+  });
+
+  it('migrates legacy unlabeled-option rule so the model returns only the option number', () => {
+    const legacyRule =
+      '- Jeśli na ekranie widać oznaczenia literowe lub liczbowe opcji, użyj ich; jeśli nie ma oznaczeń (same radio/checkboxy), podaj numer opcji od góry (np. "2 (treść skrócona)") lub bardzo krótki jednoznaczny fragment poprawnej odpowiedzi.';
+    const migrated = mergeWithDefaults({
+      schemaVersion: 3,
+      systemPrompt: `Custom intro\n${legacyRule}\nCustom outro`,
+    });
+    expect(migrated.systemPrompt).not.toContain('treść skrócona');
+    expect(migrated.systemPrompt).toContain('WYŁĄCZNIE numer poprawnej opcji');
+    expect(migrated.systemPrompt.startsWith('Custom intro')).toBe(true);
+    expect(migrated.systemPrompt.endsWith('Custom outro')).toBe(true);
+    expect(DEFAULT_SYSTEM_PROMPT).toContain('WYŁĄCZNIE numer poprawnej opcji');
   });
 
   it('migrates legacy v2 single-object shortcuts into 2-slot pairs without losing custom bindings', () => {

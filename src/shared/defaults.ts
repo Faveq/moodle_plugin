@@ -1,6 +1,6 @@
 import type { Settings } from './types';
 
-export const SETTINGS_SCHEMA_VERSION = 3;
+export const SETTINGS_SCHEMA_VERSION = 4;
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 export const DEFAULT_CONTEXT_TOKEN_BUDGET = 80000;
 
@@ -15,7 +15,8 @@ Zwróć odpowiedź WYŁĄCZNIE jako poprawny obiekt JSON w formacie:
 
 Zasady dla pola "answer":
 - Musi być maksymalnie zwięzłe i konkretne (np. "B", "A, C", "Prawda", "1-B, 2-A, 3-C" lub dokładna wartość/krótka fraza dla pytania otwartego).
-- Jeśli na ekranie widać oznaczenia literowe lub liczbowe opcji, użyj ich; jeśli nie ma oznaczeń (same radio/checkboxy), podaj numer opcji od góry (np. "2 (treść skrócona)") lub bardzo krótki jednoznaczny fragment poprawnej odpowiedzi.
+- Jeśli na ekranie widać oznaczenia literowe lub liczbowe opcji, użyj ich.
+- Jeśli opcje NIE mają oznaczeń (same radio/checkboxy lub zwykła lista), podaj WYŁĄCZNIE numer poprawnej opcji liczony od góry, zaczynając od 1 (np. "4", a przy wielokrotnym wyborze "1, 3"). NIE przepisuj treści odpowiedzi, nie dodawaj nawiasów ani fragmentów tekstu.
 - Jeśli widocznych jest kilka pytań naraz, wypisz je krótko po numerach (np. "1: B | 2: A, D | 3: 42").
 
 Zasady dla pola "explanation":

@@ -16,11 +16,13 @@ Lekkie rozszerzenie do przeglądarek opartych na Chromium (Chrome, Brave, Edge, 
   - Kontener używa zamkniętego `ShadowRoot` (`mode: 'closed'`), `pointer-events: none` i nigdy nie przejmuje fokusu (`blur` / `visibilitychange` nie są wywoływane).
   - Przed wykonaniem nowego screenshota overlay automatycznie znika na czas zrzutu, aby model AI nie widział poprzedniej odpowiedzi.
   - Domyślnie pokazuje ultra-krótką odpowiedź (np. `B` lub `A, C`), z możliwością rozwinięcia krótkiego wyjaśnienia skrótem klawiszowym.
+  - Gdy opcje odpowiedzi nie mają oznaczeń (same radio/checkboxy, typowe dla quizów Moodle), model zwraca **wyłącznie numer poprawnej opcji liczony od góry** (np. `4` lub `1, 3`) zamiast przepisywać jej treść.
 - **Baza wiedzy z wykładów (Kontekst / Przedmioty):**
   - Lokalne parsowanie plików **PDF** (strona po stronie), **PPTX** (slajdy + notatki prelegenta) oraz **TXT / MD** i ręcznych notatek — przechowywane w **IndexedDB** (`unlimitedStorage`).
   - Organizacja w **Zestawy / Przedmioty** z szybkim przełączaniem aktywnego przedmiotu bezpośrednio w Popupie oraz **eksportem / importem** całego zestawu do pliku `.json`.
   - **Tryb hybrydowy dla skanów i schematów PDF:** opcja przełączenia konkretnego pliku PDF w tryb *Pełny PDF (Gemini)* — pliki do 12 MB są wysyłane bezpośrednio jako natywny załącznik `inline_data` (bez wygasania i opóźnień), a większe przez Gemini File API z automatycznym odnawianiem po 48h.
   - **Prefix Caching + BM25:** typowe zestawy są wysyłane jako stały prefiks przed zrzutem ekranu (co uruchamia cache modelu), a po przekroczeniu budżetu tokenów automatyczny ranking **BM25** wybiera najtrafniejsze slajdy na podstawie tekstu widocznego na stronie.
+  - **Gotowa baza wiedzy RPI:** w repozytorium znajduje się plik [`kontekst_RPI.md`](kontekst_RPI.md) — skondensowane notatki z przedmiotu *Realizacja Projektu Informatycznego* (8 wykładów 2026/2027 + zdeduplikowana talia Anki) z oznaczeniami źródeł `[W1]`…`[W7]`. Wystarczy wgrać go jako dokument TXT/MD do nowego zestawu w ustawieniach wtyczki.
   - **Priorytet wykładów i źródła:** model traktuje wgrane slajdy jako nadrzędne źródło prawdy, zachowując zwięzłą odpowiedź (`B`) oraz wskazując źródłowy plik i numer slajdu/strony w rozwijanym wyjaśnieniu (`Alt + E`).
 - **Panic Button (natychmiastowe wypięcie wtyczki):** przycisk w popupie i ustawieniach oraz konfigurowalny skrót klawiszowy (`Alt + Shift + X`, działający również poza domenami z filtra), który natychmiast czyści overlay ze wszystkich otwartych kart i odinstalowuje rozszerzenie z przeglądarki bez okna potwierdzenia (`chrome.management.uninstallSelf`).
 - **Pełna konfigurowalność:** Własne skróty klawiszowe (z ochroną polskich znaków `AltGr` oraz pól tekstowych), wybór rogu ekranu, przezroczystości, rozmiaru czcionki, auto-ukrywania, filtra domen (`Allowlist` / `Blocklist`) oraz promptu systemowego.
@@ -110,9 +112,16 @@ Wszystkie skróty można dowolnie zmienić w ustawieniach wtyczki (np. na pojedy
 │   ├── options/               # Strona ustawień, menedżer kontekstu i parsery PDF/PPTX/TXT
 │   └── popup/                 # Podręczny panel statusu i przełącznik przedmiotu
 ├── tests/                     # Testy jednostkowe (Vitest)
+├── kontekst_RPI.md            # Gotowa baza wiedzy (kontekst) dla przedmiotu RPI
 ├── vite.config.ts             # Konfiguracja buildu dla background / options / popup
 └── vite.content.config.ts     # Osobny build IIFE dla content.js (bez importów ESM)
 ```
+
+---
+
+## Aktualizacje promptu systemowego
+
+Prompt systemowy jest zapisywany w `chrome.storage.local`, dlatego zmiany domyślnego promptu są przenoszone do istniejących instalacji przez migrację schematu ustawień (`SETTINGS_SCHEMA_VERSION` w `src/shared/defaults.ts`). Migracja podmienia tylko zmienione reguły — pozostałe własne modyfikacje promptu zostają zachowane. Jeśli dana reguła została wcześniej ręcznie przerobiona, użyj przycisku przywracania domyślnego promptu w ustawieniach.
 
 ---
 

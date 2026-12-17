@@ -12,6 +12,13 @@ const QUEUE_KEY_PREFIX = 'captureQueue:';
 
 const DEPRECATED_GEMINI_DEFAULTS = new Set(['gemini-2.5-flash', 'models/gemini-2.5-flash']);
 
+// Legacy rule (schema < 4) that let the model echo option text instead of just its number
+const LEGACY_UNLABELED_OPTION_RULE =
+  '- Jeśli na ekranie widać oznaczenia literowe lub liczbowe opcji, użyj ich; jeśli nie ma oznaczeń (same radio/checkboxy), podaj numer opcji od góry (np. "2 (treść skrócona)") lub bardzo krótki jednoznaczny fragment poprawnej odpowiedzi.';
+const UNLABELED_OPTION_RULE =
+  '- Jeśli na ekranie widać oznaczenia literowe lub liczbowe opcji, użyj ich.\n' +
+  '- Jeśli opcje NIE mają oznaczeń (same radio/checkboxy lub zwykła lista), podaj WYŁĄCZNIE numer poprawnej opcji liczony od góry, zaczynając od 1 (np. "4", a przy wielokrotnym wyborze "1, 3"). NIE przepisuj treści odpowiedzi, nie dodawaj nawiasów ani fragmentów tekstu.';
+
 const memoryQueueFallback = new Map<number, CapturedImage[]>();
 
 export function normalizeGeminiModel(rawModel?: string): string {
@@ -29,6 +36,11 @@ export function mergeWithDefaults(partial?: Partial<Settings> | null): Settings 
 
   if (storedVersion < 2 && DEPRECATED_GEMINI_DEFAULTS.has(geminiModel)) {
     geminiModel = DEFAULT_GEMINI_MODEL;
+  }
+
+  let systemPrompt = partial.systemPrompt ?? DEFAULT_SETTINGS.systemPrompt;
+  if (storedVersion < 4 && systemPrompt.includes(LEGACY_UNLABELED_OPTION_RULE)) {
+    systemPrompt = systemPrompt.replace(LEGACY_UNLABELED_OPTION_RULE, UNLABELED_OPTION_RULE);
   }
 
   const rawShortcuts = (partial.shortcuts ?? {}) as Record<string, unknown>;
@@ -67,6 +79,7 @@ export function mergeWithDefaults(partial?: Partial<Settings> | null): Settings 
     ...DEFAULT_SETTINGS,
     ...partial,
     schemaVersion: SETTINGS_SCHEMA_VERSION,
+    systemPrompt,
     gemini: {
       ...DEFAULT_SETTINGS.gemini,
       ...(partial.gemini ?? {}),
