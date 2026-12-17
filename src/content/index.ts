@@ -59,6 +59,8 @@ function getActionCandidates(): Array<{ action: ShortcutAction; pair: ShortcutSl
     { action: 'TOGGLE_EXPLANATION', pair: shortcuts.toggleExplanation },
     { action: 'CLEAR_QUEUE', pair: shortcuts.clearQueue },
     { action: 'TOGGLE_CONTEXT', pair: shortcuts.toggleContext },
+    { action: 'DECREASE_OPACITY', pair: shortcuts.decreaseOpacity },
+    { action: 'INCREASE_OPACITY', pair: shortcuts.increaseOpacity },
   ];
 }
 

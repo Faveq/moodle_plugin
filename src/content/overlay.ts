@@ -1,6 +1,8 @@
 import {
   clampNumber,
   formatAnswerForOverlay,
+  OVERLAY_OPACITY_MAX,
+  OVERLAY_OPACITY_MIN,
   resolveOverlayVisuals,
   truncateErrorForOverlay,
 } from '../shared/overlayFormat';
@@ -32,6 +34,24 @@ export class DiscreetOverlay {
 
   public update(payload: OverlayPayload): void {
     this.clearTimers();
+
+    if (payload.status === 'opacity-changed') {
+      this.config = {
+        ...this.config,
+        opacity: clampNumber(payload.opacity, OVERLAY_OPACITY_MIN, OVERLAY_OPACITY_MAX, 0.8),
+      };
+      if (this.visible && this.currentPayload.status === 'answer') {
+        this.render();
+        this.scheduleAutoHideIfNeeded(this.currentPayload);
+        return;
+      }
+      this.currentPayload = payload;
+      this.visible = true;
+      this.render();
+      this.scheduleAutoHideIfNeeded(payload);
+      return;
+    }
+
     this.currentPayload = payload;
 
     if (payload.status === 'idle') {
@@ -65,7 +85,8 @@ export class DiscreetOverlay {
     if (
       (this.currentPayload.status === 'idle' ||
         this.currentPayload.status === 'cleared' ||
-        this.currentPayload.status === 'context-toggled') &&
+        this.currentPayload.status === 'context-toggled' ||
+        this.currentPayload.status === 'opacity-changed') &&
       this.lastAnswerPayload
     ) {
       this.currentPayload = this.lastAnswerPayload;
@@ -185,6 +206,13 @@ export class DiscreetOverlay {
       return;
     }
 
+    if (payload.status === 'opacity-changed') {
+      this.autoHideTimer = window.setTimeout(() => {
+        this.hideTransientToast();
+      }, 900);
+      return;
+    }
+
     if (payload.status === 'error') {
       const durationMs = this.config.errorIndicator === 'text' ? 5000 : 1000;
       this.autoHideTimer = window.setTimeout(() => {
@@ -268,7 +296,7 @@ export class DiscreetOverlay {
     }
 
     const shadow = this.ensureMounted();
-    const opacity = clampNumber(this.config.opacity, 0.15, 1, 0.8);
+    const opacity = clampNumber(this.config.opacity, OVERLAY_OPACITY_MIN, OVERLAY_OPACITY_MAX, 0.8);
     const fontSize = clampNumber(this.config.fontSize, 9, 20, 12);
     const maxWidth = clampNumber(this.config.maxWidth, 120, 700, 320);
     const maxHeight = clampNumber(this.config.maxHeight, 40, 400, 160);
@@ -380,6 +408,11 @@ export class DiscreetOverlay {
       } else {
         pill.textContent = payload.enabled ? 'CTX: ON' : 'CTX: OFF';
       }
+      wrap.appendChild(pill);
+    } else if (payload.status === 'opacity-changed') {
+      const pill = document.createElement('div');
+      pill.className = 'pill muted';
+      pill.textContent = `${Math.round(opacity * 100)}%`;
       wrap.appendChild(pill);
     } else if (payload.status === 'error') {
       if (this.config.errorIndicator === 'text') {

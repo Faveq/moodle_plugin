@@ -69,6 +69,14 @@ export function mergeWithDefaults(partial?: Partial<Settings> | null): Settings 
       rawShortcuts.toggleContext,
       DEFAULT_SETTINGS.shortcuts.toggleContext,
     ),
+    decreaseOpacity: normalizeShortcutPair(
+      rawShortcuts.decreaseOpacity,
+      DEFAULT_SETTINGS.shortcuts.decreaseOpacity,
+    ),
+    increaseOpacity: normalizeShortcutPair(
+      rawShortcuts.increaseOpacity,
+      DEFAULT_SETTINGS.shortcuts.increaseOpacity,
+    ),
     panicUninstall: normalizeShortcutPair(
       rawShortcuts.panicUninstall,
       DEFAULT_SETTINGS.shortcuts.panicUninstall,

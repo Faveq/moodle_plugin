@@ -56,6 +56,8 @@ export interface ShortcutConfig {
   toggleExplanation: ShortcutSlotPair;
   clearQueue: ShortcutSlotPair;
   toggleContext: ShortcutSlotPair;
+  decreaseOpacity: ShortcutSlotPair;
+  increaseOpacity: ShortcutSlotPair;
   panicUninstall: ShortcutSlotPair;
 }
 
@@ -207,6 +209,8 @@ export type ShortcutAction =
   | 'TOGGLE_VISIBILITY'
   | 'TOGGLE_EXPLANATION'
   | 'TOGGLE_CONTEXT'
+  | 'DECREASE_OPACITY'
+  | 'INCREASE_OPACITY'
   | 'PANIC_UNINSTALL';
 
 export type OverlayPayload =
@@ -214,6 +218,7 @@ export type OverlayPayload =
   | { status: 'queued'; queueCount: number }
   | { status: 'cleared' }
   | { status: 'context-toggled'; enabled: boolean; setName?: string | null }
+  | { status: 'opacity-changed'; opacity: number }
   | { status: 'loading'; imageCount: number }
   | {
       status: 'answer';

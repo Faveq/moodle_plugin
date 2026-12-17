@@ -639,6 +639,8 @@ function setupEvents(): void {
     );
     $<HTMLInputElement>('contextEnabled').checked = next.context.enabled;
     updateContextEnabledPill();
+    $<HTMLInputElement>('overlayOpacity').value = String(next.overlay.opacity);
+    updateOverlayPreview();
   });
 }
 

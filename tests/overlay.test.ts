@@ -2,7 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DiscreetOverlay } from '../src/content/overlay';
 import { DEFAULT_SETTINGS } from '../src/shared/defaults';
 import {
+  adjustOverlayOpacity,
   formatAnswerForOverlay,
+  OVERLAY_OPACITY_MAX,
+  OVERLAY_OPACITY_MIN,
+  OVERLAY_OPACITY_STEP,
   resolveOverlayVisuals,
   truncateErrorForOverlay,
 } from '../src/shared/overlayFormat';
@@ -106,6 +110,15 @@ describe('overlay formatting & customization', () => {
     expect(custom.backgroundCss).toBe('rgba(0, 0, 0, 0.5)');
     expect(custom.borderCss).toBe('1px solid transparent');
     expect(custom.fontFamilyCss).toContain('monospace');
+  });
+
+  it('adjusts overlay opacity cleanly with clamping and no floating-point drift', () => {
+    expect(adjustOverlayOpacity(0.8, -OVERLAY_OPACITY_STEP)).toBe(0.7);
+    expect(adjustOverlayOpacity(0.3, -OVERLAY_OPACITY_STEP)).toBe(0.2);
+    expect(adjustOverlayOpacity(0.2, -OVERLAY_OPACITY_STEP)).toBe(OVERLAY_OPACITY_MIN);
+    expect(adjustOverlayOpacity(0.15, -OVERLAY_OPACITY_STEP)).toBe(OVERLAY_OPACITY_MIN);
+    expect(adjustOverlayOpacity(0.95, OVERLAY_OPACITY_STEP)).toBe(OVERLAY_OPACITY_MAX);
+    expect(adjustOverlayOpacity(1, OVERLAY_OPACITY_STEP)).toBe(OVERLAY_OPACITY_MAX);
   });
 });
 
@@ -250,5 +263,53 @@ describe('DiscreetOverlay auto-hide on Alt+H / Alt+E and transient context toast
     expect(collectText(rootEl.children[0].shadow?.children.slice(1) ?? [])).toContain(
       'Diagnostyczny błąd API',
     );
+  });
+
+  it('updates visible answer opacity in place and shows transient % pill when hidden without losing last answer', () => {
+    const overlay = new DiscreetOverlay({
+      ...structuredClone(DEFAULT_SETTINGS.overlay),
+      opacity: 0.8,
+      autoHideSeconds: 4,
+    });
+
+    overlay.update({
+      status: 'answer',
+      answer: 'D',
+      explanation: '',
+      imageCount: 1,
+      timestamp: Date.now(),
+    });
+    expect(rootEl.children).toHaveLength(1);
+
+    // Adjusting opacity while answer is visible keeps answer text and updates CSS opacity
+    vi.advanceTimersByTime(3000);
+    overlay.update({ status: 'opacity-changed', opacity: 0.5 });
+    expect(rootEl.children).toHaveLength(1);
+    const styleEl = rootEl.children[0].shadow?.children[0];
+    expect(styleEl?.textContent).toContain('opacity: 0.5;');
+    expect(collectText(rootEl.children[0].shadow?.children.slice(1) ?? [])).toBe('D');
+
+    // Auto-hide timer was refreshed to 4s
+    vi.advanceTimersByTime(3999);
+    expect(rootEl.children).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(rootEl.children).toHaveLength(0);
+
+    // Adjusting opacity while hidden shows transient % pill for 900ms
+    overlay.update({ status: 'opacity-changed', opacity: 0.4 });
+    expect(rootEl.children).toHaveLength(1);
+    expect(rootEl.children[0].shadow?.children[0]?.textContent).toContain('opacity: 0.4;');
+    expect(collectText(rootEl.children[0].shadow?.children.slice(1) ?? [])).toBe('40%');
+
+    vi.advanceTimersByTime(899);
+    expect(rootEl.children).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(rootEl.children).toHaveLength(0);
+
+    // Alt+H restores the previous answer 'D' at the new 40% opacity
+    overlay.toggleVisibility();
+    expect(rootEl.children).toHaveLength(1);
+    expect(rootEl.children[0].shadow?.children[0]?.textContent).toContain('opacity: 0.4;');
+    expect(collectText(rootEl.children[0].shadow?.children.slice(1) ?? [])).toBe('D');
   });
 });

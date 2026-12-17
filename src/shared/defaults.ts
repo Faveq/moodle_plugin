@@ -116,6 +116,30 @@ export const DEFAULT_SETTINGS: Settings = {
       },
       null,
     ],
+    decreaseOpacity: [
+      {
+        kind: 'keyboard',
+        code: 'Minus',
+        key: '-',
+        altKey: true,
+        ctrlKey: false,
+        shiftKey: false,
+        metaKey: false,
+      },
+      null,
+    ],
+    increaseOpacity: [
+      {
+        kind: 'keyboard',
+        code: 'Equal',
+        key: '=',
+        altKey: true,
+        ctrlKey: false,
+        shiftKey: false,
+        metaKey: false,
+      },
+      null,
+    ],
     panicUninstall: [
       {
         kind: 'keyboard',

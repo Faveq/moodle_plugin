@@ -24,11 +24,21 @@ export interface ResolvedOverlayVisuals {
   errorTextColor: string;
 }
 
+export const OVERLAY_OPACITY_MIN = 0.15;
+export const OVERLAY_OPACITY_MAX = 1;
+export const OVERLAY_OPACITY_STEP = 0.1;
+
 export function clampNumber(value: number, min: number, max: number, fallback: number): number {
   if (!Number.isFinite(value)) {
     return fallback;
   }
   return Math.min(max, Math.max(min, value));
+}
+
+export function adjustOverlayOpacity(currentOpacity: number, delta: number): number {
+  const safeCurrent = clampNumber(currentOpacity, OVERLAY_OPACITY_MIN, OVERLAY_OPACITY_MAX, 0.8);
+  const next = Math.round((safeCurrent + delta) * 100) / 100;
+  return clampNumber(next, OVERLAY_OPACITY_MIN, OVERLAY_OPACITY_MAX, 0.8);
 }
 
 export function truncateText(text: string, maxChars: number): { text: string; truncated: boolean } {

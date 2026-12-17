@@ -1,4 +1,5 @@
 import { listContextSets } from '../shared/contextDb';
+import { adjustOverlayOpacity, OVERLAY_OPACITY_STEP } from '../shared/overlayFormat';
 import {
   clearTabQueue,
   getLastAnswer,
@@ -273,6 +274,29 @@ async function handleToggleContext(tabId: number): Promise<void> {
   });
 }
 
+async function handleAdjustOpacity(tabId: number, delta: number): Promise<void> {
+  const settings = await getSettings();
+  if (!settings.enabled) {
+    return;
+  }
+
+  const nextOpacity = adjustOverlayOpacity(settings.overlay.opacity, delta);
+  if (nextOpacity !== settings.overlay.opacity) {
+    await saveSettings({
+      ...settings,
+      overlay: {
+        ...settings.overlay,
+        opacity: nextOpacity,
+      },
+    });
+  }
+
+  await sendOverlayUpdate(tabId, {
+    status: 'opacity-changed',
+    opacity: nextOpacity,
+  });
+}
+
 async function handleShortcutAction(
   action: ShortcutAction,
   tabId: number,
@@ -298,6 +322,12 @@ async function handleShortcutAction(
       break;
     case 'TOGGLE_CONTEXT':
       await handleToggleContext(tabId);
+      break;
+    case 'DECREASE_OPACITY':
+      await handleAdjustOpacity(tabId, -OVERLAY_OPACITY_STEP);
+      break;
+    case 'INCREASE_OPACITY':
+      await handleAdjustOpacity(tabId, OVERLAY_OPACITY_STEP);
       break;
     case 'PANIC_UNINSTALL':
       await handlePanicUninstall();

@@ -65,6 +65,9 @@ Wszystkie skróty można dowolnie zmienić w ustawieniach wtyczki (np. na pojedy
 | `Alt + H` | **Ukryj / pokaż odpowiedź** — natychmiast usuwa lub przywraca overlay z ostatnią odpowiedzią |
 | `Alt + E` | **Rozwiń / zwiń wyjaśnienie** — przełącza podgląd krótkiego uzasadnienia odpowiedzi |
 | `Alt + X` | **Wyczyść kolejkę** — usuwa zebrane zrzuty z kolejki bieżącej karty |
+| `Alt + C` | **Aktywuj / dezaktywuj kontekst** — przełącza wysyłanie aktywnego zestawu materiałów bez jego usuwania |
+| `Alt + -` | **Zwiększ przezroczystość odpowiedzi** — zmniejsza krycie overlayu o 10% (min. 15%) |
+| `Alt + =` | **Zmniejsz przezroczystość odpowiedzi** — zwiększa krycie overlayu o 10% (maks. 100%) |
 | `Alt + Shift + X` | **Panic — wypnij wtyczkę** — natychmiast usuwa overlay ze wszystkich kart i odinstalowuje rozszerzenie bez potwierdzenia |
 
 *(Uwaga: prawe `AltGr` używane do polskich znaków diakrytycznych jak `ą`, `ę`, `ś` jest automatycznie rozpoznawane i nie wywołuje skrótów z lewym `Alt`).*

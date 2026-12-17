@@ -59,6 +59,9 @@ async function init(): Promise<void> {
   $<HTMLElement>('scHide').textContent = formatShortcutPair(settings.shortcuts.toggleVisibility);
   $<HTMLElement>('scExplain').textContent = formatShortcutPair(settings.shortcuts.toggleExplanation);
   $<HTMLElement>('scContext').textContent = formatShortcutPair(settings.shortcuts.toggleContext);
+  $<HTMLElement>('scOpacity').textContent = `${formatShortcutPair(
+    settings.shortcuts.decreaseOpacity,
+  )} · ${formatShortcutPair(settings.shortcuts.increaseOpacity)}`;
   $<HTMLElement>('scPanic').textContent = formatShortcutPair(settings.shortcuts.panicUninstall);
 
   // Populate quick context-set switcher + active toggle button
